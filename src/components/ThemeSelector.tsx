@@ -2,7 +2,7 @@ import React from 'react';
 import { Box, Text } from 'ink';
 import { themeNames, getThemeColors } from '../utils/themes';
 import type { ThemeColors } from '../utils/themes';
-import { t } from '../locales';
+import { useI18n } from '../locales/I18nContext';
 
 interface ThemeSelectorProps {
   selectorIndex: number;
@@ -13,6 +13,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
   selectorIndex,
   colors,
 }) => {
+  const { t } = useI18n();
   return (
     <Box
       flexDirection="column"

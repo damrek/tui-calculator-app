@@ -11,6 +11,20 @@ vi.mock('../hooks/useAppInput', () => ({ useAppInput: vi.fn() }));
 vi.mock('../hooks/useLanguage', () => ({ useLanguage: vi.fn() }));
 vi.mock('../hooks/useTheme', () => ({ useTheme: vi.fn() }));
 
+vi.mock('../locales/I18nContext', async () => {
+  const { translate, translateLanguageName } = await import('../locales');
+  return {
+    useI18n: () => ({
+      language: 'en',
+      setLanguage: vi.fn(),
+      t: (key: string, params?: Record<string, string>) =>
+        translate('en', key, params),
+      getLanguageName: (lang: 'en' | 'es' | 'fr' | 'de' | 'it') =>
+        translateLanguageName('en', lang),
+    }),
+  };
+});
+
 import App from '../App';
 import { useAppInput } from '../hooks/useAppInput';
 import type { AppState } from '../hooks/useAppInput';
@@ -18,7 +32,7 @@ import { useLanguage } from '../hooks/useLanguage';
 import { useTheme } from '../hooks/useTheme';
 import { getThemeColors } from '../utils/themes';
 import { MENU_ITEMS } from '../utils/menu';
-import { setLanguage, t } from '../locales';
+import { translate } from '../locales';
 
 const makeState = (): AppState => ({
   screen: 'menu',
@@ -39,7 +53,6 @@ const setState = (state: AppState): void => {
 
 describe('App', () => {
   beforeEach(() => {
-    setLanguage('en');
     setState(makeState());
     vi.mocked(useLanguage).mockReturnValue({
       language: 'en',
@@ -66,7 +79,7 @@ describe('App', () => {
     const { container } = render(<App />);
 
     for (const item of MENU_ITEMS) {
-      expect(container.textContent).toContain(t(item.labelKey));
+      expect(container.textContent).toContain(translate('en', item.labelKey));
     }
   });
 
@@ -83,7 +96,9 @@ describe('App', () => {
     const { container } = render(<App />);
 
     expect(container.textContent).toContain('2 + 3 = 5');
-    expect(container.textContent).toContain(t('input.copySuccess'));
+    expect(container.textContent).toContain(
+      translate('en', 'input.copySuccess')
+    );
   });
 
   it('should render a deferred expression error', () => {
@@ -125,7 +140,11 @@ describe('App', () => {
 
     const { container } = render(<App />);
 
-    expect(container.textContent).toContain(t('languageSelector.title'));
-    expect(container.textContent).toContain(t('themeSelector.title'));
+    expect(container.textContent).toContain(
+      translate('en', 'languageSelector.title')
+    );
+    expect(container.textContent).toContain(
+      translate('en', 'themeSelector.title')
+    );
   });
 });

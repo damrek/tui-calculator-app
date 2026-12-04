@@ -97,7 +97,8 @@ src/
 │   ├── useTheme.ts           # Theme state, Ctrl+T handler, selector logic
 │   └── __tests__/            # Hook tests
 ├── locales/
-│   ├── index.ts              # Translation loader and t() helper
+│   ├── I18nContext.tsx       # I18nProvider and useI18n() hook
+│   ├── index.ts              # Pure translation lookup and language list
 │   ├── en.json               # English (default)
 │   ├── es.json               # Spanish
 │   ├── fr.json               # French

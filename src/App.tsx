@@ -5,11 +5,12 @@ import { useLanguage } from './hooks/useLanguage';
 import { useTheme } from './hooks/useTheme';
 import { LanguageSelector } from './components/LanguageSelector';
 import { ThemeSelector } from './components/ThemeSelector';
-import { t } from './locales';
+import { useI18n } from './locales/I18nContext';
 import { getOperationSymbol } from './utils/calculator';
 import { MENU_ITEMS } from './utils/menu';
 
 const App: React.FC = () => {
+  const { t } = useI18n();
   const language = useLanguage({ enableHotkey: false });
   const theme = useTheme({ enableHotkey: false });
   const { state } = useAppInput({

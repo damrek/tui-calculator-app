@@ -29,6 +29,20 @@ vi.mock('../../utils/clipboard', () => ({
   copyToClipboard: clipboardMocks.copyToClipboard,
 }));
 
+vi.mock('../../locales/I18nContext', async () => {
+  const { translate, translateLanguageName } = await import('../../locales');
+  return {
+    useI18n: () => ({
+      language: 'en',
+      setLanguage: vi.fn(),
+      t: (key: string, params?: Record<string, string>) =>
+        translate('en', key, params),
+      getLanguageName: (lang: 'en' | 'es' | 'fr' | 'de' | 'it') =>
+        translateLanguageName('en', lang),
+    }),
+  };
+});
+
 const historyMocks = vi.hoisted(() => ({
   loadHistory: vi.fn<() => unknown[]>(() => []),
   saveHistory: vi.fn(),
@@ -44,7 +58,6 @@ vi.mock('../../utils/history', async (importOriginal) => {
 });
 
 import { useAppInput, MAX_HISTORY } from '../useAppInput';
-import { setLanguage } from '../../locales';
 
 const fireKey = (input: string, key: Record<string, boolean>) => {
   act(() => {
@@ -571,7 +584,6 @@ describe('useAppInput', () => {
       });
 
       it('should report an incomplete expression on Enter', () => {
-        setLanguage('en');
         const { result } = renderHook(() => useAppInput());
         goToExpressionScreen();
         typeExpression('3 +');
@@ -585,7 +597,6 @@ describe('useAppInput', () => {
       });
 
       it('should report an out-of-range expression on Enter', () => {
-        setLanguage('en');
         const { result } = renderHook(() => useAppInput());
         goToExpressionScreen();
         const big = `1${'0'.repeat(200)}`;
@@ -771,8 +782,6 @@ describe('useAppInput', () => {
   });
 
   describe('numeric validation', () => {
-    beforeEach(() => setLanguage('en'));
-
     it('should reject a lone decimal point instead of calculating with zero', () => {
       const { result } = renderHook(() => useAppInput());
       goToSumScreen();

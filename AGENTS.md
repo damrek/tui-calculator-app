@@ -232,7 +232,7 @@ Never hardcode a color in a component. Read the active palette instead:
 
 ### i18n
 
-All user-facing strings go through the `t()` helper from `src/locales/index.ts`. Never hardcode UI text. Adding a locale means one JSON file in `src/locales/` plus registering it in the loader.
+All user-facing strings go through the `t()` helper returned by `useI18n()` from `src/locales/I18nContext.tsx`. The translation lookup in `src/locales/index.ts` is pure and takes the language explicitly; never mutate a module-level language global. Never hardcode UI text. Adding a locale means one JSON file in `src/locales/` plus registering it in the loader.
 
 ---
 
@@ -280,7 +280,8 @@ src/
 │   ├── useTheme.ts           # Theme state, Ctrl+T handler, selector logic
 │   └── __tests__/            # Hook tests (useAppInput, useLanguage, useTheme)
 ├── locales/
-│   ├── index.ts              # Translation loader and t() helper
+│   ├── I18nContext.tsx       # I18nProvider and useI18n() hook
+│   ├── index.ts              # Pure translation lookup and language list
 │   ├── en.json               # English (default)
 │   ├── es.json               # Spanish
 │   ├── fr.json               # French

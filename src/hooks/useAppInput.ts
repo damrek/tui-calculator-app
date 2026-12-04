@@ -19,7 +19,8 @@ import { copyToClipboard } from '../utils/clipboard';
 import { splitKeystrokes } from '../utils/keystrokes';
 import { loadHistory, saveHistory, appendHistory } from '../utils/history';
 import type { HistoryEntry } from '../utils/history';
-import { t } from '../locales';
+import { useI18n } from '../locales/I18nContext';
+import type { Translate } from '../locales/I18nContext';
 import { MENU_ITEMS, MENU_OPTIONS } from '../utils/menu';
 
 export { appendHistory, MAX_HISTORY } from '../utils/history';
@@ -104,6 +105,7 @@ const hasNamedKey = (key: KeyInput): boolean =>
   key.ctrl;
 
 const calculateResult = (
+  t: Translate,
   inputs: string[],
   operation: Operation | null
 ): Pick<AppState, 'result' | 'error'> => {
@@ -129,6 +131,7 @@ const calculateResult = (
 };
 
 const calculateExpressionResult = (
+  t: Translate,
   expression: string
 ): Pick<AppState, 'result' | 'error'> => {
   if (expression.trim() === '') {
@@ -150,9 +153,10 @@ const calculateExpressionResult = (
 // Live preview: show a result only for a fully valid expression. Errors are
 // reported on Enter instead of flashing red on every incomplete keystroke.
 const calculateExpressionPreview = (
+  t: Translate,
   expression: string
 ): Pick<AppState, 'result' | 'error'> => {
-  const outcome = calculateExpressionResult(expression);
+  const outcome = calculateExpressionResult(t, expression);
   return outcome.error === undefined
     ? outcome
     : { result: undefined, error: undefined };
@@ -161,6 +165,7 @@ const calculateExpressionPreview = (
 export const useAppInput = (options?: { inputEnabled?: boolean }) => {
   const isActive = options?.inputEnabled ?? true;
   const { exit } = useApp();
+  const { t } = useI18n();
   const [state, setState] = useState<AppState>({
     screen: 'menu',
     selectedIndex: 0,
@@ -331,7 +336,7 @@ export const useAppInput = (options?: { inputEnabled?: boolean }) => {
           ...s,
           inputs: ['', ''],
           inputIndex: 0,
-          ...calculateResult(['', ''], s.operation),
+          ...calculateResult(t, ['', ''], s.operation),
           history: nextHistory,
         }));
         return;
@@ -346,7 +351,7 @@ export const useAppInput = (options?: { inputEnabled?: boolean }) => {
           return {
             ...s,
             inputs: newInputs,
-            ...calculateResult(newInputs, s.operation),
+            ...calculateResult(t, newInputs, s.operation),
           };
         });
         return;
@@ -358,7 +363,7 @@ export const useAppInput = (options?: { inputEnabled?: boolean }) => {
           return {
             ...s,
             inputs: newInputs,
-            ...calculateResult(newInputs, s.operation),
+            ...calculateResult(t, newInputs, s.operation),
           };
         });
       }
@@ -393,7 +398,7 @@ export const useAppInput = (options?: { inputEnabled?: boolean }) => {
         if (expression === '') {
           return;
         }
-        const outcome = calculateExpressionResult(expression);
+        const outcome = calculateExpressionResult(t, expression);
         if (outcome.error !== undefined || outcome.result === undefined) {
           setState((s: AppState) => ({ ...s, ...outcome }));
           return;
@@ -410,7 +415,7 @@ export const useAppInput = (options?: { inputEnabled?: boolean }) => {
           ...s,
           expressionInput: '',
           expressionCursor: 0,
-          ...calculateExpressionPreview(''),
+          ...calculateExpressionPreview(t, ''),
           history: nextHistory,
         }));
         return;
@@ -422,7 +427,7 @@ export const useAppInput = (options?: { inputEnabled?: boolean }) => {
             ...s,
             expressionInput: edit.text,
             expressionCursor: edit.cursor,
-            ...calculateExpressionPreview(edit.text),
+            ...calculateExpressionPreview(t, edit.text),
           };
         });
         return;
@@ -437,7 +442,7 @@ export const useAppInput = (options?: { inputEnabled?: boolean }) => {
           ...s,
           expressionInput: edit.text,
           expressionCursor: edit.cursor,
-          ...calculateExpressionPreview(edit.text),
+          ...calculateExpressionPreview(t, edit.text),
         };
       });
     }

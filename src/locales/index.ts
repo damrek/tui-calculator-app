@@ -22,20 +22,14 @@ const translations: Record<Language, TranslationDict> = {
   it,
 };
 
-let currentLanguage: Language = defaultLanguage;
-
-export function setLanguage(lang: Language): void {
-  currentLanguage = lang;
-}
-
-export function getLanguage(): Language {
-  return currentLanguage;
-}
-
-export function t(key: string, params?: Record<string, string>): string {
+/** Pure lookup: callers pass the language explicitly, so no module state is shared. */
+export function translate(
+  language: Language,
+  key: string,
+  params?: Record<string, string>
+): string {
   const keys = key.split('.');
-  let value: TranslationDict | string | undefined =
-    translations[currentLanguage];
+  let value: TranslationDict | string | undefined = translations[language];
   for (const k of keys) {
     if (typeof value === 'string' || value === undefined) {
       return key;
@@ -54,6 +48,9 @@ export function t(key: string, params?: Record<string, string>): string {
   return value;
 }
 
-export function getLanguageName(lang: Language): string {
-  return t(`languageSelector.languages.${lang}`);
+export function translateLanguageName(
+  language: Language,
+  lang: Language
+): string {
+  return translate(language, `languageSelector.languages.${lang}`);
 }

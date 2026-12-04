@@ -8,9 +8,9 @@ const handlerHolder = vi.hoisted(() => ({
   ) => void,
 }));
 
-const configMocks = vi.hoisted(() => ({
-  loadConfig: vi.fn(),
-  saveConfig: vi.fn(),
+const i18nMocks = vi.hoisted(() => ({
+  language: 'en' as 'en' | 'es' | 'fr' | 'de' | 'it',
+  setLanguage: vi.fn(),
 }));
 
 vi.mock('ink', () => ({
@@ -21,10 +21,17 @@ vi.mock('ink', () => ({
   },
 }));
 
-vi.mock('../../utils/config', () => configMocks);
+vi.mock('../../locales/I18nContext', () => ({
+  useI18n: () => ({
+    language: i18nMocks.language,
+    setLanguage: i18nMocks.setLanguage,
+    t: vi.fn(),
+    getLanguageName: vi.fn(),
+  }),
+}));
 
 import { useLanguage } from '../useLanguage';
-import { getLanguage, languages } from '../../locales';
+import { languages } from '../../locales';
 
 const fireKey = (input: string, key: Record<string, boolean>) => {
   act(() => {
@@ -35,14 +42,13 @@ const fireKey = (input: string, key: Record<string, boolean>) => {
 describe('useLanguage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    configMocks.loadConfig.mockReturnValue({ language: 'en' });
+    i18nMocks.language = 'en';
   });
 
-  it('should initialize from config', () => {
+  it('should read the language from the i18n context', () => {
     const { result } = renderHook(() => useLanguage());
     expect(result.current.language).toBe('en');
     expect(result.current.showSelector).toBe(false);
-    expect(configMocks.loadConfig).toHaveBeenCalled();
   });
 
   it('should open the selector on Ctrl+L', () => {
@@ -60,7 +66,7 @@ describe('useLanguage', () => {
     expect(result.current.selectorIndex).toBe(0);
   });
 
-  it('should select the language and persist it', () => {
+  it('should select the language through the context', () => {
     const { result } = renderHook(() => useLanguage());
     fireKey('l', { ctrl: true });
     fireKey('', { downArrow: true });
@@ -68,25 +74,8 @@ describe('useLanguage', () => {
     fireKey('', { return: true });
 
     expect(result.current.showSelector).toBe(false);
-    expect(configMocks.saveConfig).toHaveBeenCalledWith({ language: 'fr' });
-    expect(result.current.language).toBe('fr');
-    expect(getLanguage()).toBe('fr');
-  });
-
-  it('should keep the stored theme when persisting the language', () => {
-    configMocks.loadConfig.mockReturnValue({
-      language: 'en',
-      theme: 'sunset',
-    });
-    const { result } = renderHook(() => useLanguage());
-    fireKey('l', { ctrl: true });
-    fireKey('', { return: true });
-
-    expect(configMocks.saveConfig).toHaveBeenCalledWith({
-      language: 'en',
-      theme: 'sunset',
-    });
-    expect(result.current.showSelector).toBe(false);
+    expect(i18nMocks.setLanguage).toHaveBeenCalledTimes(1);
+    expect(i18nMocks.setLanguage).toHaveBeenCalledWith('fr');
   });
 
   it('should not react to Ctrl+L when the hotkey is disabled', () => {
@@ -95,17 +84,17 @@ describe('useLanguage', () => {
     expect(result.current.showSelector).toBe(false);
   });
 
-  it('should cancel the selector with Esc without saving', () => {
+  it('should cancel the selector with Esc without changing the language', () => {
     const { result } = renderHook(() => useLanguage());
     fireKey('l', { ctrl: true });
     fireKey('', { escape: true });
 
     expect(result.current.showSelector).toBe(false);
-    expect(configMocks.saveConfig).not.toHaveBeenCalled();
+    expect(i18nMocks.setLanguage).not.toHaveBeenCalled();
   });
 
   it('should reset selector index to the current language when opened', () => {
-    configMocks.loadConfig.mockReturnValue({ language: 'fr' });
+    i18nMocks.language = 'fr';
     const { result } = renderHook(() => useLanguage());
     fireKey('l', { ctrl: true });
     expect(result.current.selectorIndex).toBe(2);

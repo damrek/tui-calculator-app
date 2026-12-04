@@ -1,7 +1,8 @@
 import { useState, useCallback } from 'react';
 import { useInput } from 'ink';
-import { loadConfig, saveConfig } from '../utils/config';
-import { setLanguage, languages, Language } from '../locales';
+import { languages } from '../locales';
+import type { Language } from '../locales';
+import { useI18n } from '../locales/I18nContext';
 
 export interface UseLanguageOptions {
   enableHotkey?: boolean;
@@ -19,21 +20,14 @@ export interface UseLanguageReturn {
 
 export function useLanguage(options?: UseLanguageOptions): UseLanguageReturn {
   const enableHotkey = options?.enableHotkey ?? true;
-  const [language, setLanguageState] = useState<Language>(() => {
-    const config = loadConfig();
-    setLanguage(config.language);
-    return config.language;
-  });
+  const { language, setLanguage } = useI18n();
   const [showSelector, setShowSelector] = useState(false);
   const [selectorIndex, setSelectorIndex] = useState(0);
 
   const handleSelectLanguage = useCallback(() => {
-    const newLang = languages[selectorIndex];
-    setLanguage(newLang);
-    setLanguageState(newLang);
-    saveConfig({ ...loadConfig(), language: newLang });
+    setLanguage(languages[selectorIndex]);
     setShowSelector(false);
-  }, [selectorIndex]);
+  }, [selectorIndex, setLanguage]);
 
   const handleCancelSelector = useCallback(() => {
     setShowSelector(false);
