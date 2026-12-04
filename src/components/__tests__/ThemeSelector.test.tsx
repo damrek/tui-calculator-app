@@ -1,3 +1,4 @@
+import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
 import { ThemeSelector } from '../ThemeSelector';
@@ -29,6 +30,10 @@ describe('ThemeSelector', () => {
     expect(container.textContent).toContain(
       t(`themeSelector.themes.${themeNames[2]}`)
     );
-    expect(container.textContent).toContain(t('themeSelector.current'));
+    expect(container.textContent).toContain(
+      t('themeSelector.current', {
+        theme: t(`themeSelector.themes.${themeNames[2]}`),
+      })
+    );
   });
 });
