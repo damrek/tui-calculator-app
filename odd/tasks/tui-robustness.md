@@ -30,14 +30,14 @@ Verbatim strings from the existing code and locale files that must be preserved:
 
 ## Tasks
 
-- T1 — S1: Replace the menu's `process.exit(0)` with Ink's `useApp().exit()` so unmount restores the terminal. Route: inline. Commit: pending.
-- T2 — S1,S2: Add strict numeric validation for binary inputs; reject non-finite results before render and persistence. Route: inline. Commit: pending.
-- T3 — S1,S3,S4: Give out-of-range results their own error (no longer "division by zero") and distinguish division by zero via the parser's `div` operator. Route: inline. Commit: pending.
-- T4 — S1,S3: Defer expression errors to Enter; keep live results but no live red error. Route: inline. Commit: pending.
-- T5 — S1: Harden the expr-eval parser configuration (no member access, assignment or definitions). Route: inline. Commit: pending.
-- T6 — S1: Single shared menu definition used by `App.tsx` and `useAppInput.ts`. Route: inline. Commit: pending.
-- T7 — S1: Atomic config/history writes via temp file plus rename. Route: inline. Commit: pending.
-- T8 — S1,S4: Add `App.test.tsx`, run differential verification of touched paths, full suite, lint and build. Route: inline. Commit: pending.
+- T1 — S1: Replace the menu's `process.exit(0)` with Ink's `useApp().exit()` so unmount restores the terminal. Route: inline. Commit: `004294e`. RED: exit test expected `appMocks.exit`, got 0 calls. GREEN: 208/208 tests, lint, build.
+- T2 — S1,S2: Add strict numeric validation for binary inputs; reject non-finite results before render and persistence. Route: inline. Commit: `791f051`. RED: 4 numeric-validation tests failed. GREEN: 215/215 tests, lint, build.
+- T3 — S1,S3,S4: Give out-of-range results their own error (no longer "division by zero") and distinguish division by zero via the parser's `div` operator. Route: inline. Commit: `2965ee8`. RED: overflow test returned division-by-zero error. GREEN: 217/217 tests, lint, build.
+- T4 — S1,S3: Defer expression errors to Enter; keep live results but no live red error. Route: inline. Commit: `9074291`. RED: 4 tests expected no live error. GREEN: 219/219 tests, lint, build.
+- T5 — S1: Harden the expr-eval parser configuration (no member access, assignment or definitions). Route: inline. Commit: `0cfaedd`. RED: assignment and comparison tests returned out-of-range. GREEN: 222/222 tests, lint, build.
+- T6 — S1: Single shared menu definition used by `App.tsx` and `useAppInput.ts`. Route: inline. Commit: `6ddc107`. RED: import of `../menu` failed. GREEN: 225/225 tests, lint, build.
+- T7 — S1: Atomic config/history writes via temp file plus rename. Route: inline. Commit: `bde350a`. RED: missing `../atomicWrite` module and old direct-path assertions. GREEN: 227/227 tests, lint, build.
+- T8 — S1,S4: Add `App.test.tsx`, run differential verification of touched paths, full suite, lint and build. Route: inline. Commit: `fd007ea`. GREEN: 235/235 tests across 17 files, lint, build. No RED applies: this task adds coverage and fixes test discovery rather than changing behavior.
 
 ## Log
 
@@ -50,3 +50,25 @@ Verbatim strings from the existing code and locale files that must be preserved:
 **L4** — After `npm install`: 23 dependency advisories reported (1 low, 3 moderate, 16 high, 3 critical). Dependency upgrades are outside the authorized scope.
 
 **L5** — CodeGraph index was initialized for the analysis and then removed; the tree was clean before the feature branch was created.
+
+**L6** — T1 complete: `useAppInput` now calls Ink's `exit()` instead of `process.exit(0)`; the test asserts `process.exit` is not called. Baseline 208/208 preserved; lint and build pass. Commit `004294e`.
+
+**L7** — T2 complete: added `isValidNumberInput` (syntactic regex) and two localized errors (`input.errorInvalidNumber`, `input.errorOutOfRange`) in all five locales. `calculateResult` rejects incomplete literals, non-finite operands and non-finite results before rendering or saving. `parseInput` signature unchanged. Two intermediate test failures were caused by the early return on an empty second input and by an incorrect expected sum; both were corrected in the tests, not in the implementation. 215/215, lint and build pass. Commit `791f051`.
+
+**L8** — Correction to S1's verbatim-string list: "Error: out of range" and "Error: invalid number" are newly introduced error strings, not pre-existing strings.
+
+**L9** — T3 complete: `expr-eval`'s runtime `binaryOps['/']` now throws `DIVISION_BY_ZERO_ERROR` on a zero divisor, so non-finite results from `evaluateExpression` map to `ERROR_OUT_OF_RANGE` instead. `expr-eval`'s published `.d.ts` omits `binaryOps`, so a narrow typed cast is used instead of `any`. The hook maps the new error to the localized `input.errorOutOfRange` key added in T2. 217/217, lint and build pass. Commit `2965ee8`.
+
+**L10** — T4 complete: `calculateExpressionPreview` shows a result only for fully valid expressions and never sets `error`; Enter re-evaluates and reports division by zero, invalid expression or out of range without saving history. Two prior tests were rewritten to the new contract and two new Enter-error tests were added. 219/219, lint and build pass. Commit `9074291`.
+
+**L11** — T5 complete: `new Parser({ allowMemberAccess: false, operators: { assignment: false, comparison: false, concatenate: false, conditional: false, fndef: false, in: false, logical: false } })`. Arithmetic operators stay enabled. Direct evaluator calls with member access, assignment and comparison now return the invalid-expression error. 222/222, lint and build pass. Commit `0cfaedd`.
+
+**L12** — T6 complete: new `src/utils/menu.ts` owns `MENU_ITEMS`, `MENU_OPTIONS` and `getMenuOperations`; `App.tsx` renders from it and `useAppInput.ts` dispatches by `item.kind`, removing all magic indices. 225/225, lint and build pass. Commit `6ddc107`.
+
+**L13** — T7 complete: new `writeJsonAtomic` writes `<target>.<pid>.tmp` and renames it into place; both `saveConfig` and `saveHistory` use it, preserving their swallow-on-error contract. Temp files are cleaned up in `finally` when a rename fails. `fs` mocks in config/history tests now include `renameSync` and `rmSync`. 227/227, lint and build pass. Commit `bde350a`.
+
+**L14** — T8 complete. `vitest.config.ts` only included `*.test.ts`/`*.spec.ts`, so the two existing `.tsx` component tests had never run; the include list now covers `.tsx` too. Activating them exposed three latent failures: missing `React` imports in both selector tests and a check against the un-interpolated `themeSelector.current` placeholder; all were corrected. Added `src/__tests__/App.test.tsx` with five rendering cases (menu from `MENU_ITEMS`, binary result and copy feedback, deferred expression error, history, both selectors). README documents the new validation, error and exit behavior.
+
+**L15** — Differential verification against base `d61a438` in `/tmp/opencode/tui-diff-*` compared `calculate`, `parseInput`, `evaluateExpression`, `isValidExpressionInput`, `insertAt` and `deleteBefore` over a matrix of inputs. Exactly 3 differences, all intended: `1<2` and `f(x)=x` now return `Error: invalid expression` (parser hardening), and an overflowing product returns `Error: out of range` instead of `Error: division by zero`. Scratch directory removed afterward. Final: 235/235 tests in 17 files, lint and build pass. Commit `fd007ea`.
+
+**L16** — Feature complete: all eight tasks committed; no push, PR or merge. Follow-up outside scope: `npm install` reported 23 dependency advisories (3 critical).
