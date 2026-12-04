@@ -590,7 +590,7 @@ describe('useAppInput', () => {
 
         pressEnter();
 
-        expect(result.current.state.error).toBe('Error: invalid expression');
+        expect(result.current.state.error).toBe('invalid-expression');
         expect(result.current.state.history).toEqual([]);
       });
 
@@ -604,7 +604,7 @@ describe('useAppInput', () => {
 
         pressEnter();
 
-        expect(result.current.state.error).toBe('Error: out of range');
+        expect(result.current.state.error).toBe('out-of-range');
         expect(result.current.state.history).toEqual([]);
       });
 
@@ -794,7 +794,7 @@ describe('useAppInput', () => {
 
       fireKey('', { return: true });
 
-      expect(result.current.state.error).toBe('Error: invalid number');
+      expect(result.current.state.error).toBe('invalid-number');
       expect(result.current.state.result).toBeUndefined();
       expect(result.current.state.history).toEqual([]);
     });
@@ -813,7 +813,7 @@ describe('useAppInput', () => {
 
       fireKey('', { return: true });
 
-      expect(result.current.state.error).toBe('Error: invalid number');
+      expect(result.current.state.error).toBe('invalid-number');
       expect(result.current.state.result).toBeUndefined();
       expect(result.current.state.history).toEqual([]);
     });
@@ -871,7 +871,7 @@ describe('useAppInput', () => {
       fireKey('', { return: true });
       typeDigits(big);
 
-      expect(result.current.state.error).toBe('Error: out of range');
+      expect(result.current.state.error).toBe('out-of-range');
       expect(result.current.state.result).toBeUndefined();
 
       fireKey('', { return: true });

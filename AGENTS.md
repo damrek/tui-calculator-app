@@ -240,7 +240,7 @@ All user-facing strings go through the `t()` helper returned by `useI18n()` from
 
 ### Division by Zero
 
-A division by zero sets an error message in the state (localized via `t()`) instead of a numeric result. The `result` field stays `undefined` in that case. Never throw from calculation code — render the error.
+A division by zero sets a typed error code in the state (`'div-zero'` and friends from `appReducer`) instead of a numeric result; `App` maps the code to a localized message via `t()` at the render edge. The `result` field stays `undefined` in that case. Never throw from calculation code — render the error.
 
 ### Keyboard Input
 
@@ -275,11 +275,12 @@ src/
 │   ├── ThemeSelector.tsx     # Theme selector modal overlay
 │   └── __tests__/            # Component tests (selectors)
 ├── hooks/
-│   ├── useAppInput.ts        # App state, input handling; persists history via utils/history
+│   ├── useAppInput.ts        # Thin shell: useInput mapping, clipboard, timers, history save
+│   ├── appReducer.ts         # Pure app-state reducer: screen/input transitions, error codes
 │   ├── useLanguage.ts        # Language state; thin adapter over useSelectorList (Ctrl+L)
 │   ├── useTheme.ts           # Theme state; thin adapter over useSelectorList (Ctrl+T)
 │   ├── useSelectorList.ts    # Generic selector overlay: open/close, arrows, confirm, hotkey
-│   └── __tests__/            # Hook tests (useAppInput, useLanguage, useTheme, useSelectorList)
+│   └── __tests__/            # Hook tests (useAppInput, appReducer, useLanguage, useTheme, useSelectorList)
 ├── locales/
 │   ├── I18nContext.tsx       # I18nProvider and useI18n() hook
 │   ├── index.ts              # Pure translation lookup and language list
@@ -320,7 +321,7 @@ npm run test:coverage  # Run with coverage report
 ### Test Structure
 
 - Logic tests: `src/utils/__tests__/` — calculator, expression, validation, history, config, clipboard, keystrokes, themes
-- Hook tests: `src/hooks/__tests__/` — useAppInput, useLanguage, useTheme, useSelectorList
+- Hook tests: `src/hooks/__tests__/` — useAppInput, appReducer, useLanguage, useTheme, useSelectorList
 - Component tests: `src/components/__tests__/` — LanguageSelector, ThemeSelector
 - Locale tests: `src/locales/__tests__/`
 - Test files follow the pattern `*.test.ts` / `*.test.tsx`, mirroring the source name

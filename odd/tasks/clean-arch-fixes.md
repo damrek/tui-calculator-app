@@ -31,7 +31,7 @@ Non-goals: dependency fixes (`react-devtools-core`, `npm audit fix`), `expr-eval
 ## Tasks
 
 T1 · S1 · route: delegated writer (parallel, disjoint surface) · status: pending · commit: —
-T2 · S2 · route: delegated writer (parallel, disjoint surface) · status: pending · commit: —
+T2 · S2 · route: delegated writer (parallel, disjoint surface) · status: completed · commit: 7711f28
 T3 · S3 · route: inline by parent, after T1 lands (both touch `App.tsx`) · status: pending · commit: —
 
 ## Log
@@ -39,3 +39,4 @@ T3 · S3 · route: inline by parent, after T1 lands (both touch `App.tsx`) · st
 L1 (2026-12-04, user): "i want to fix in this branch the Architecture & clean code findings, whats your plan?"
 L2 (2026-12-04, user, plan approval): approved the 3-unit plan; T3 choice: "Add optional entry id (Recommended)".
 L3 (2026-12-04, parent): tree clean on `feat/tui-robustness` (HEAD e7b9e30) before parallel writers; no project skill registry found; distinct from existing `odd/tasks/tui-robustness.md`.
+L4 (2026-12-04, parent): T2 landed as commit 7711f28 (307+/87-; includes AGENTS.md structure entry and this feature doc). Verification: writer and parent spot check both ran `npx vitest run src/hooks/__tests__/useSelectorList.test.ts src/hooks/__tests__/useLanguage.test.ts src/hooks/__tests__/useTheme.test.ts` → 3 files, 25/25 passed; eslint clean; existing hook tests unedited (regression net intact). Parent confirmed the diff stayed inside the declared surface and public hook shapes are unchanged. Native assess (committed-only, base e7b9e30): risk `medium` (executable_change: AGENTS.md), `review_due=false` (`under_budget`) — recorded; reviewed boundary stays pending until the high-risk T3 commit.

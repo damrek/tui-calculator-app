@@ -106,7 +106,7 @@ describe('App', () => {
       ...makeState(),
       screen: 'input-expression',
       expressionInput: '1/0',
-      error: 'Error: division by zero',
+      error: 'div-zero',
     });
 
     const { container } = render(<App />);

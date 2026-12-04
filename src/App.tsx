@@ -1,6 +1,7 @@
 import React from 'react';
 import { Box, Text, useInput } from 'ink';
 import { useAppInput, HistoryEntry } from './hooks/useAppInput';
+import type { AppErrorCode } from './hooks/useAppInput';
 import { useLanguage } from './hooks/useLanguage';
 import { useTheme } from './hooks/useTheme';
 import { LanguageSelector } from './components/LanguageSelector';
@@ -28,6 +29,21 @@ const App: React.FC = () => {
       theme.openSelector();
     }
   });
+
+  // The state machine stores typed error codes; they are localized here, at
+  // the presentation edge, so the reducer stays free of i18n.
+  const getErrorMessage = (code: AppErrorCode): string => {
+    switch (code) {
+      case 'div-zero':
+        return t('input.errorDivZero');
+      case 'out-of-range':
+        return t('input.errorOutOfRange');
+      case 'invalid-number':
+        return t('input.errorInvalidNumber');
+      case 'invalid-expression':
+        return t('input.errorInvalidExpression');
+    }
+  };
 
   const getOperationTitle = (): string => {
     switch (state.operation) {
@@ -130,7 +146,7 @@ const App: React.FC = () => {
             {state.inputs[1]} ={' '}
             {state.error ? (
               <Text bold color={colors.danger}>
-                {state.error}
+                {getErrorMessage(state.error)}
               </Text>
             ) : (
               <Text bold color={colors.success}>
@@ -178,7 +194,7 @@ const App: React.FC = () => {
             {state.expressionInput} ={' '}
             {state.error ? (
               <Text bold color={colors.danger}>
-                {state.error}
+                {getErrorMessage(state.error)}
               </Text>
             ) : (
               <Text bold color={colors.success}>
