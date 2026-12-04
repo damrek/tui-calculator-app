@@ -44,6 +44,7 @@ vi.mock('../../utils/history', async (importOriginal) => {
 });
 
 import { useAppInput, MAX_HISTORY } from '../useAppInput';
+import { setLanguage } from '../../locales';
 
 const fireKey = (input: string, key: Record<string, boolean>) => {
   act(() => {
@@ -732,6 +733,68 @@ describe('useAppInput', () => {
         expect(result.current.state.history).toEqual([]);
         expect(historyMocks.saveHistory).not.toHaveBeenCalled();
       });
+    });
+  });
+
+  describe('numeric validation', () => {
+    beforeEach(() => setLanguage('en'));
+
+    it('should reject a lone decimal point instead of calculating with zero', () => {
+      const { result } = renderHook(() => useAppInput());
+      goToSumScreen();
+
+      fireKey('.', {});
+      fireKey('', { downArrow: true });
+      fireKey('2', {});
+
+      expect(result.current.state.inputs[0]).toBe('.');
+      expect(result.current.state.result).toBeUndefined();
+      expect(result.current.state.error).toBe('Error: invalid number');
+    });
+
+    it('should reject a lone minus sign', () => {
+      const { result } = renderHook(() => useAppInput());
+      goToSumScreen();
+
+      fireKey('-', {});
+      fireKey('', { downArrow: true });
+      fireKey('2', {});
+
+      expect(result.current.state.inputs[0]).toBe('-');
+      expect(result.current.state.result).toBeUndefined();
+      expect(result.current.state.error).toBe('Error: invalid number');
+    });
+
+    it('should accept a decimal without an integer part', () => {
+      const { result } = renderHook(() => useAppInput());
+      goToSumScreen();
+
+      fireKey('.', {});
+      fireKey('5', {});
+      fireKey('', { downArrow: true });
+      fireKey('2', {});
+
+      expect(result.current.state.result).toBe(2.5);
+      expect(result.current.state.error).toBeUndefined();
+    });
+
+    it('should report an out-of-range product and not persist it', () => {
+      historyMocks.saveHistory.mockClear();
+      const { result } = renderHook(() => useAppInput());
+      fireKey('', { downArrow: true });
+      fireKey('', { downArrow: true });
+      fireKey('', { return: true });
+
+      const big = `1${'0'.repeat(200)}`;
+      typeDigits(big);
+      fireKey('', { return: true });
+      typeDigits(big);
+
+      expect(result.current.state.error).toBe('Error: out of range');
+      expect(result.current.state.result).toBeUndefined();
+
+      fireKey('', { return: true });
+      expect(historyMocks.saveHistory).not.toHaveBeenCalled();
     });
   });
 

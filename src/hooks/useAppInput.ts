@@ -3,6 +3,7 @@ import { useState, useCallback, useEffect } from 'react';
 import {
   calculate,
   parseInput,
+  isValidNumberInput,
   Operation,
   getOperationSymbol,
   DIVISION_BY_ZERO_ERROR,
@@ -112,11 +113,20 @@ const calculateResult = (
   if (!operation || inputs[0] === '' || inputs[1] === '') {
     return { result: undefined, error: undefined };
   }
+  if (!isValidNumberInput(inputs[0]) || !isValidNumberInput(inputs[1])) {
+    return { result: undefined, error: t('input.errorInvalidNumber') };
+  }
   const a = parseInput(inputs[0]);
   const b = parseInput(inputs[1]);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) {
+    return { result: undefined, error: t('input.errorOutOfRange') };
+  }
   const output = calculate(a, b, operation);
   if ('error' in output) {
     return { result: undefined, error: t('input.errorDivZero') };
+  }
+  if (!Number.isFinite(output.result)) {
+    return { result: undefined, error: t('input.errorOutOfRange') };
   }
   return { result: output.result, error: undefined };
 };

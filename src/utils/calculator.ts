@@ -35,6 +35,12 @@ export const parseInput = (input: string): number => {
   return Number.isNaN(parsed) ? 0 : parsed;
 };
 
+const NUMBER_PATTERN = /^-?(?:\d+\.?\d*|\.\d+)$/;
+
+/** Syntactic check for a complete number; does not replace finite-value checks. */
+export const isValidNumberInput = (input: string): boolean =>
+  NUMBER_PATTERN.test(input);
+
 export const calculate = (
   a: number,
   b: number,

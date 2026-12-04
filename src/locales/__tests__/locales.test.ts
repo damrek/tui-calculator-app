@@ -120,4 +120,14 @@ describe('locales', () => {
       expect(t('input.empty')).not.toBe('input.empty');
     }
   });
+
+  it('should translate the numeric validation errors in every language', () => {
+    for (const language of languages) {
+      setLanguage(language);
+      expect(t('input.errorInvalidNumber')).not.toBe(
+        'input.errorInvalidNumber'
+      );
+      expect(t('input.errorOutOfRange')).not.toBe('input.errorOutOfRange');
+    }
+  });
 });

@@ -27,6 +27,8 @@
     "historyLabel": "Historique:",
     "errorDivZero": "Erreur: division par zéro",
     "errorInvalidExpression": "Erreur: expression invalide",
+    "errorInvalidNumber": "Erreur: nombre invalide",
+    "errorOutOfRange": "Erreur: hors limites",
     "copyHint": "Ctrl+Y pour copier le résultat",
     "copySuccess": "Copié dans le presse-papiers !",
     "copyError": "Échec de la copie"
