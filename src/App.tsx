@@ -78,7 +78,7 @@ const App: React.FC = () => {
     <Box flexDirection="column" marginTop={1}>
       <Text dimColor>{t('input.historyLabel')}</Text>
       {history.map((entry, index) => (
-        <Text key={index} dimColor>
+        <Text key={entry.id ?? index} dimColor>
           {' '}
           {entry.kind === 'expression'
             ? `${entry.expression} = ${entry.result}`

@@ -273,8 +273,15 @@ describe('binary commit', () => {
     expect(after.inputIndex).toBe(0);
     expect(after.result).toBeUndefined();
     expect(after.error).toBeUndefined();
+    expect(after.history[0]?.id).toEqual(expect.any(Number));
     expect(after.history).toEqual([
-      { kind: 'calculation', a: 3, b: 5, operation: 'sum', result: 8 },
+      expect.objectContaining({
+        kind: 'calculation',
+        a: 3,
+        b: 5,
+        operation: 'sum',
+        result: 8,
+      }),
     ]);
   });
 
@@ -432,7 +439,11 @@ describe('expression commit', () => {
     expect(after.result).toBeUndefined();
     expect(after.error).toBeUndefined();
     expect(after.history).toEqual([
-      { kind: 'expression', expression: '3 + 5', result: 8 },
+      expect.objectContaining({
+        kind: 'expression',
+        expression: '3 + 5',
+        result: 8,
+      }),
     ]);
   });
 
@@ -441,7 +452,11 @@ describe('expression commit', () => {
       type: 'expression-commit',
     });
     expect(after.history).toEqual([
-      { kind: 'expression', expression: '3 + 5', result: 8 },
+      expect.objectContaining({
+        kind: 'expression',
+        expression: '3 + 5',
+        result: 8,
+      }),
     ]);
   });
 

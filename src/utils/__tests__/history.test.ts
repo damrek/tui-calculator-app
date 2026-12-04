@@ -30,6 +30,7 @@ import {
   loadHistory,
   saveHistory,
   appendHistory,
+  isHistoryEntry,
   MAX_HISTORY,
 } from '../history';
 import type { HistoryEntry } from '../history';
@@ -124,9 +125,23 @@ describe('History FIFO behavior', () => {
     }
 
     expect(history).toHaveLength(MAX_HISTORY);
-    expect(history[0]).toEqual(makeCalculation(3, 1, 'sum', 4));
+    expect(history[0]).toEqual(
+      expect.objectContaining({
+        kind: 'calculation',
+        a: 3,
+        b: 1,
+        operation: 'sum',
+        result: 4,
+      })
+    );
     expect(history[MAX_HISTORY - 1]).toEqual(
-      makeCalculation(MAX_HISTORY + 2, 1, 'sum', MAX_HISTORY + 3)
+      expect.objectContaining({
+        kind: 'calculation',
+        a: MAX_HISTORY + 2,
+        b: 1,
+        operation: 'sum',
+        result: MAX_HISTORY + 3,
+      })
     );
   });
 
@@ -137,8 +152,24 @@ describe('History FIFO behavior', () => {
     history = appendHistory(history, makeCalculation(4, 5, 'sub', -1));
 
     expect(history).toHaveLength(2);
-    expect(history[0]).toEqual(makeCalculation(1, 2, 'sum', 3));
-    expect(history[1]).toEqual(makeCalculation(4, 5, 'sub', -1));
+    expect(history[0]).toEqual(
+      expect.objectContaining({
+        kind: 'calculation',
+        a: 1,
+        b: 2,
+        operation: 'sum',
+        result: 3,
+      })
+    );
+    expect(history[1]).toEqual(
+      expect.objectContaining({
+        kind: 'calculation',
+        a: 4,
+        b: 5,
+        operation: 'sub',
+        result: -1,
+      })
+    );
   });
 
   it('should not exceed MAX_HISTORY limit', () => {
@@ -161,9 +192,23 @@ describe('History FIFO behavior', () => {
     }
 
     expect(history).toHaveLength(MAX_HISTORY);
-    expect(history[0]).toEqual(makeCalculation(0, 1, 'sub', 0));
+    expect(history[0]).toEqual(
+      expect.objectContaining({
+        kind: 'calculation',
+        a: 0,
+        b: 1,
+        operation: 'sub',
+        result: 0,
+      })
+    );
     expect(history[MAX_HISTORY - 1]).toEqual(
-      makeCalculation(MAX_HISTORY - 1, 1, 'sub', MAX_HISTORY - 1)
+      expect.objectContaining({
+        kind: 'calculation',
+        a: MAX_HISTORY - 1,
+        b: 1,
+        operation: 'sub',
+        result: MAX_HISTORY - 1,
+      })
     );
   });
 });
@@ -188,8 +233,18 @@ describe('loadHistory', () => {
       ])
     );
     expect(loadHistory()).toEqual([
-      makeCalculation(3, 5, 'sum', 8),
-      makeExpression('3 + 5 * 2', 13),
+      expect.objectContaining({
+        kind: 'calculation',
+        a: 3,
+        b: 5,
+        operation: 'sum',
+        result: 8,
+      }),
+      expect.objectContaining({
+        kind: 'expression',
+        expression: '3 + 5 * 2',
+        result: 13,
+      }),
     ]);
   });
 
@@ -206,8 +261,18 @@ describe('loadHistory', () => {
       ])
     );
     expect(loadHistory()).toEqual([
-      makeCalculation(3, 5, 'sum', 8),
-      makeExpression('10/4', 2.5),
+      expect.objectContaining({
+        kind: 'calculation',
+        a: 3,
+        b: 5,
+        operation: 'sum',
+        result: 8,
+      }),
+      expect.objectContaining({
+        kind: 'expression',
+        expression: '10/4',
+        result: 2.5,
+      }),
     ]);
   });
 
@@ -234,7 +299,15 @@ describe('loadHistory', () => {
     const loaded = loadHistory();
 
     expect(loaded).toHaveLength(MAX_HISTORY);
-    expect(loaded[0]).toEqual(makeCalculation(2, 1, 'sum', 3));
+    expect(loaded[0]).toEqual(
+      expect.objectContaining({
+        kind: 'calculation',
+        a: 2,
+        b: 1,
+        operation: 'sum',
+        result: 3,
+      })
+    );
   });
 });
 
@@ -291,5 +364,78 @@ describe('AppState with history', () => {
     state.history = [...state.history, entry];
     expect(state.history).toHaveLength(1);
     expect(state.history[0]).toEqual(entry);
+  });
+});
+
+describe('entry identity', () => {
+  it('should stamp a fresh id on an appended entry', () => {
+    const history = appendHistory([], makeCalculation(2, 3, 'sum', 5));
+    expect(history[0].id).toEqual(expect.any(Number));
+    expect(Number.isFinite(history[0].id)).toBe(true);
+  });
+
+  it('should stamp unique, strictly increasing ids across appends', () => {
+    let history: HistoryEntry[] = [];
+    const ids: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      history = appendHistory(history, makeCalculation(i, 1, 'sum', i + 1));
+      ids.push(history[history.length - 1].id as number);
+    }
+    expect(new Set(ids).size).toBe(ids.length);
+    expect([...ids].sort((a, b) => a - b)).toEqual(ids);
+  });
+
+  it('should preserve a caller-provided id', () => {
+    const entry: HistoryEntry = { ...makeCalculation(2, 3, 'sum', 5), id: 42 };
+    expect(appendHistory([], entry)[0].id).toEqual(42);
+  });
+
+  it('should accept entries without an id and reject malformed ids', () => {
+    expect(isHistoryEntry(makeCalculation(1, 2, 'sum', 3))).toBe(true);
+    expect(isHistoryEntry({ ...makeCalculation(1, 2, 'sum', 3), id: 7 })).toBe(
+      true
+    );
+    expect(
+      isHistoryEntry({ ...makeCalculation(1, 2, 'sum', 3), id: 'x' })
+    ).toBe(false);
+    expect(
+      isHistoryEntry({ ...makeCalculation(1, 2, 'sum', 3), id: Number.NaN })
+    ).toBe(false);
+    expect(isHistoryEntry({ ...makeExpression('1+1', 2), id: 'x' })).toBe(
+      false
+    );
+  });
+});
+
+describe('loadHistory identity normalization', () => {
+  it('should stamp ids on legacy entries loaded from disk', () => {
+    fsMocks.existsSync.mockReturnValue(true);
+    fsMocks.readFileSync.mockReturnValue(
+      JSON.stringify([
+        makeCalculation(3, 5, 'sum', 8),
+        makeExpression('2*2', 4),
+      ])
+    );
+
+    const loaded = loadHistory();
+
+    expect(loaded.every((entry) => typeof entry.id === 'number')).toBe(true);
+  });
+
+  it('should keep persisted ids and continue past the highest one', () => {
+    fsMocks.existsSync.mockReturnValue(true);
+    fsMocks.readFileSync.mockReturnValue(
+      JSON.stringify([
+        { ...makeCalculation(3, 5, 'sum', 8), id: 7 },
+        { ...makeExpression('2*2', 4), id: 8 },
+      ])
+    );
+
+    const loaded = loadHistory();
+    const appended = appendHistory(loaded, makeCalculation(1, 1, 'sum', 2));
+
+    expect(loaded.map((entry) => entry.id)).toEqual([7, 8]);
+    const newId = appended[appended.length - 1].id as number;
+    expect(newId).toBeGreaterThan(8);
   });
 });

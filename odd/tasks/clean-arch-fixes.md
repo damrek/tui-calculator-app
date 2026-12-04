@@ -30,9 +30,9 @@ Non-goals: dependency fixes (`react-devtools-core`, `npm audit fix`), `expr-eval
 
 ## Tasks
 
-T1 · S1 · route: delegated writer (parallel, disjoint surface) · status: pending · commit: —
+T1 · S1 · route: delegated writer (parallel, disjoint surface) · status: completed · commit: fdb4925
 T2 · S2 · route: delegated writer (parallel, disjoint surface) · status: completed · commit: 7711f28
-T3 · S3 · route: inline by parent, after T1 lands (both touch `App.tsx`) · status: pending · commit: —
+T3 · S3 · route: inline by parent, after T1 lands (both touch `App.tsx`) · status: completed · commit: — (recorded below)
 
 ## Log
 
@@ -40,3 +40,5 @@ L1 (2026-12-04, user): "i want to fix in this branch the Architecture & clean co
 L2 (2026-12-04, user, plan approval): approved the 3-unit plan; T3 choice: "Add optional entry id (Recommended)".
 L3 (2026-12-04, parent): tree clean on `feat/tui-robustness` (HEAD e7b9e30) before parallel writers; no project skill registry found; distinct from existing `odd/tasks/tui-robustness.md`.
 L4 (2026-12-04, parent): T2 landed as commit 7711f28 (307+/87-; includes AGENTS.md structure entry and this feature doc). Verification: writer and parent spot check both ran `npx vitest run src/hooks/__tests__/useSelectorList.test.ts src/hooks/__tests__/useLanguage.test.ts src/hooks/__tests__/useTheme.test.ts` → 3 files, 25/25 passed; eslint clean; existing hook tests unedited (regression net intact). Parent confirmed the diff stayed inside the declared surface and public hook shapes are unchanged. Native assess (committed-only, base e7b9e30): risk `medium` (executable_change: AGENTS.md), `review_due=false` (`under_budget`) — recorded; reviewed boundary stays pending until the high-risk T3 commit.
+L5 (2026-12-04, parent): T1 landed as commit fdb4925 (1055+/338-; includes the one-line seam fix in src/__tests__/App.test.tsx that the writer correctly reported out-of-surface, plus AGENTS.md reducer entries). Verification: parent spot check re-ran the focused pair → 118/118; reducer purity verified by import scan (utils-only, no fs/Ink/clipboard/timers); full seam suite after both parallel units → 20 files, 312/312 passed; eslint clean per writer. useAppInput.test.ts edits limited to the 5 S1-mandated error-string→code values. Native assess after T1 (committed-only, base e7b9e30): risk `medium`, `review_due=false` (`under_budget`) — recorded; slice pending for the T3 review.
+L6 (2026-12-04, parent): T3 implemented inline, test-first. RED: 5 new identity tests in history.test.ts failed against unimplemented stamping (26 tests, 5 failed) before any source change. Implementation: `HistoryEntry.id?: number`; monotonic counter stamps via appendHistory (single source of truth — reducer and hook unchanged); isHistoryEntry validates id shape when present and accepts legacy entries without id; loadHistory normalizes legacy entries and reseeds the counter past the highest persisted id so a restarted session cannot mint duplicates; App renderHistory keys by `entry.id ?? index`. 6 legacy history assertions + 10 reducer/hook assertions updated to objectContaining (content semantics unpinned from identity). Verification: full suite → 20 files, 318/318 passed; eslint clean; prettier normalized the three touched test files before commit (focused re-run 144/144). Risk: item 1 (additive persisted-format change) → own work-unit commit, independent verifier next.

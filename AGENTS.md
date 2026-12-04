@@ -295,7 +295,7 @@ src/
     ├── expression.ts         # Expression evaluation (expr-eval) and input validation
     ├── themes.ts             # Theme names and color palettes
     ├── config.ts             # Config read/write (~/.calculator/config.json)
-    ├── history.ts            # HistoryEntry, appendHistory, load/save (~/.calculator/history.json)
+    ├── history.ts            # HistoryEntry (stamped stable ids), appendHistory, load/save (~/.calculator/history.json)
     ├── clipboard.ts          # Clipboard wrapper (copyToClipboard, never throws)
     ├── keystrokes.ts         # splitKeystrokes — splits batched stdin chunks
     └── __tests__/            # Logic tests (calculator, expression, validation,

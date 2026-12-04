@@ -540,7 +540,11 @@ describe('useAppInput', () => {
         expect(result.current.state.result).toBeUndefined();
         expect(result.current.state.error).toBeUndefined();
         expect(result.current.state.history).toEqual([
-          { kind: 'expression', expression: '3 + 5', result: 8 },
+          expect.objectContaining({
+            kind: 'expression',
+            expression: '3 + 5',
+            result: 8,
+          }),
         ]);
       });
 
@@ -552,7 +556,11 @@ describe('useAppInput', () => {
         pressEnter();
 
         expect(result.current.state.history).toEqual([
-          { kind: 'expression', expression: '3 + 5', result: 8 },
+          expect.objectContaining({
+            kind: 'expression',
+            expression: '3 + 5',
+            result: 8,
+          }),
         ]);
       });
 
@@ -648,7 +656,13 @@ describe('useAppInput', () => {
         expect(result.current.state.result).toBeUndefined();
         expect(result.current.state.error).toBeUndefined();
         expect(result.current.state.history).toEqual([
-          { kind: 'calculation', a: 3, b: 5, operation: 'sum', result: 8 },
+          expect.objectContaining({
+            kind: 'calculation',
+            a: 3,
+            b: 5,
+            operation: 'sum',
+            result: 8,
+          }),
         ]);
       });
 
@@ -665,8 +679,20 @@ describe('useAppInput', () => {
 
         expect(result.current.state.inputs).toEqual(['', '']);
         expect(result.current.state.history).toEqual([
-          { kind: 'calculation', a: 3, b: 5, operation: 'sum', result: 8 },
-          { kind: 'calculation', a: 1, b: 2, operation: 'sum', result: 3 },
+          expect.objectContaining({
+            kind: 'calculation',
+            a: 3,
+            b: 5,
+            operation: 'sum',
+            result: 8,
+          }),
+          expect.objectContaining({
+            kind: 'calculation',
+            a: 1,
+            b: 2,
+            operation: 'sum',
+            result: 3,
+          }),
         ]);
       });
 
@@ -713,11 +739,13 @@ describe('useAppInput', () => {
 
         expect(result.current.state.history).toHaveLength(MAX_HISTORY);
         const last = result.current.state.history;
-        expect(last[last.length - 1]).toEqual({
-          kind: 'expression',
-          expression: '6+6',
-          result: 12,
-        });
+        expect(last[last.length - 1]).toEqual(
+          expect.objectContaining({
+            kind: 'expression',
+            expression: '6+6',
+            result: 12,
+          })
+        );
       });
     });
 
@@ -749,7 +777,11 @@ describe('useAppInput', () => {
         expect(result.current.state.history).toHaveLength(1);
         expect(historyMocks.saveHistory).toHaveBeenCalledTimes(1);
         expect(historyMocks.saveHistory).toHaveBeenCalledWith([
-          { kind: 'expression', expression: '3 + 5', result: 8 },
+          expect.objectContaining({
+            kind: 'expression',
+            expression: '3 + 5',
+            result: 8,
+          }),
         ]);
       });
 
@@ -763,7 +795,13 @@ describe('useAppInput', () => {
         expect(result.current.state.history).toHaveLength(1);
         expect(historyMocks.saveHistory).toHaveBeenCalledTimes(1);
         expect(historyMocks.saveHistory).toHaveBeenCalledWith([
-          { kind: 'calculation', a: 5, b: 3, operation: 'sum', result: 8 },
+          expect.objectContaining({
+            kind: 'calculation',
+            a: 5,
+            b: 3,
+            operation: 'sum',
+            result: 8,
+          }),
         ]);
       });
 
