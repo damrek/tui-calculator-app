@@ -1,6 +1,7 @@
-import { readFileSync, writeFileSync, existsSync } from 'fs';
+import { readFileSync, existsSync } from 'fs';
 import { join } from 'path';
 import { CONFIG_DIR, ensureConfigDir } from './config';
+import { writeJsonAtomic } from './atomicWrite';
 import type { Operation } from './calculator';
 
 const HISTORY_FILE = join(CONFIG_DIR, 'history.json');
@@ -64,7 +65,7 @@ export function loadHistory(): HistoryEntry[] {
 export function saveHistory(history: HistoryEntry[]): void {
   try {
     ensureConfigDir();
-    writeFileSync(HISTORY_FILE, JSON.stringify(history, null, 2), 'utf-8');
+    writeJsonAtomic(HISTORY_FILE, history);
   } catch {
     // Ignore write errors
   }

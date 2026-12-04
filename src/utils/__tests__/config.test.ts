@@ -5,6 +5,8 @@ const mocks = vi.hoisted(() => ({
   readFileSync: vi.fn(),
   writeFileSync: vi.fn(),
   mkdirSync: vi.fn(),
+  renameSync: vi.fn(),
+  rmSync: vi.fn(),
 }));
 
 vi.mock('fs', () => ({
@@ -13,11 +15,15 @@ vi.mock('fs', () => ({
     readFileSync: mocks.readFileSync,
     writeFileSync: mocks.writeFileSync,
     mkdirSync: mocks.mkdirSync,
+    renameSync: mocks.renameSync,
+    rmSync: mocks.rmSync,
   },
   existsSync: mocks.existsSync,
   readFileSync: mocks.readFileSync,
   writeFileSync: mocks.writeFileSync,
   mkdirSync: mocks.mkdirSync,
+  renameSync: mocks.renameSync,
+  rmSync: mocks.rmSync,
 }));
 
 import { loadConfig, saveConfig } from '../config';
@@ -114,7 +120,11 @@ describe('saveConfig', () => {
 
     expect(mocks.writeFileSync).toHaveBeenCalledTimes(1);
     const [filePath, content] = mocks.writeFileSync.mock.calls[0];
-    expect(String(filePath)).toMatch(/config\.json$/);
+    expect(String(filePath)).toMatch(/config\.json\.\d+\.tmp$/);
+    expect(mocks.renameSync).toHaveBeenCalledWith(
+      String(filePath),
+      expect.stringMatching(/config\.json$/)
+    );
     expect(JSON.parse(String(content))).toEqual({
       language: 'fr',
       theme: 'mono',

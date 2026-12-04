@@ -5,6 +5,8 @@ const fsMocks = vi.hoisted(() => ({
   readFileSync: vi.fn(),
   writeFileSync: vi.fn(),
   mkdirSync: vi.fn(),
+  renameSync: vi.fn(),
+  rmSync: vi.fn(),
 }));
 
 vi.mock('fs', () => ({
@@ -13,11 +15,15 @@ vi.mock('fs', () => ({
     readFileSync: fsMocks.readFileSync,
     writeFileSync: fsMocks.writeFileSync,
     mkdirSync: fsMocks.mkdirSync,
+    renameSync: fsMocks.renameSync,
+    rmSync: fsMocks.rmSync,
   },
   existsSync: fsMocks.existsSync,
   readFileSync: fsMocks.readFileSync,
   writeFileSync: fsMocks.writeFileSync,
   mkdirSync: fsMocks.mkdirSync,
+  renameSync: fsMocks.renameSync,
+  rmSync: fsMocks.rmSync,
 }));
 
 import {
@@ -245,7 +251,11 @@ describe('saveHistory', () => {
 
     expect(fsMocks.writeFileSync).toHaveBeenCalledTimes(1);
     const [path, content] = fsMocks.writeFileSync.mock.calls[0];
-    expect(String(path)).toContain('history.json');
+    expect(String(path)).toMatch(/history\.json\.\d+\.tmp$/);
+    expect(fsMocks.renameSync).toHaveBeenCalledWith(
+      String(path),
+      expect.stringMatching(/history\.json$/)
+    );
     expect(JSON.parse(content as string)).toEqual(history);
   });
 

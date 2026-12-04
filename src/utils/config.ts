@@ -1,10 +1,11 @@
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs';
+import { readFileSync, mkdirSync, existsSync } from 'fs';
 import { homedir } from 'os';
 import { join } from 'path';
 import { languages, defaultLanguage } from '../locales';
 import type { Language } from '../locales';
 import { defaultTheme, isThemeName } from './themes';
 import type { ThemeName } from './themes';
+import { writeJsonAtomic } from './atomicWrite';
 
 export const CONFIG_DIR = join(homedir(), '.calculator');
 const CONFIG_FILE = join(CONFIG_DIR, 'config.json');
@@ -48,7 +49,7 @@ export function loadConfig(): Config {
 export function saveConfig(config: Config): void {
   try {
     ensureConfigDir();
-    writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2), 'utf-8');
+    writeJsonAtomic(CONFIG_FILE, config);
   } catch {
     // Ignore write errors
   }
