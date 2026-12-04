@@ -1,4 +1,16 @@
-import { existsSync, renameSync, rmSync, writeFileSync } from 'fs';
+import {
+  existsSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from 'fs';
+import { join } from 'path';
+
+const TEMP_FILE_PATTERN = /\.\d+\.tmp$/;
+const DEFAULT_TEMP_MAX_AGE_MS = 60_000;
 
 /**
  * Writes JSON to a sibling temp file, then renames it over the target.
@@ -18,5 +30,34 @@ export const writeJsonAtomic = (filePath: string, value: unknown): void => {
         // Ignore cleanup errors; the target file is already intact.
       }
     }
+  }
+};
+
+/**
+ * Removes temp files left behind by writes interrupted before their rename.
+ * Only names matching the atomic-write pattern and older than maxAgeMs are
+ * removed, so an in-flight write from another process is left alone.
+ */
+export const cleanupTempFiles = (
+  directory: string,
+  maxAgeMs: number = DEFAULT_TEMP_MAX_AGE_MS
+): void => {
+  try {
+    const now = Date.now();
+    for (const name of readdirSync(directory)) {
+      if (!TEMP_FILE_PATTERN.test(name)) {
+        continue;
+      }
+      const tempPath = join(directory, name);
+      try {
+        if (now - statSync(tempPath).mtimeMs > maxAgeMs) {
+          unlinkSync(tempPath);
+        }
+      } catch {
+        // Ignore per-file cleanup errors.
+      }
+    }
+  } catch {
+    // Ignore a missing or unreadable directory.
   }
 };

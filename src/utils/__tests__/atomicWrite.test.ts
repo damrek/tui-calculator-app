@@ -2,25 +2,34 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   existsSync: vi.fn(),
+  readdirSync: vi.fn(),
   renameSync: vi.fn(),
   rmSync: vi.fn(),
+  statSync: vi.fn(),
+  unlinkSync: vi.fn(),
   writeFileSync: vi.fn(),
 }));
 
 vi.mock('fs', () => ({
   default: {
     existsSync: mocks.existsSync,
+    readdirSync: mocks.readdirSync,
     renameSync: mocks.renameSync,
     rmSync: mocks.rmSync,
+    statSync: mocks.statSync,
+    unlinkSync: mocks.unlinkSync,
     writeFileSync: mocks.writeFileSync,
   },
   existsSync: mocks.existsSync,
+  readdirSync: mocks.readdirSync,
   renameSync: mocks.renameSync,
   rmSync: mocks.rmSync,
+  statSync: mocks.statSync,
+  unlinkSync: mocks.unlinkSync,
   writeFileSync: mocks.writeFileSync,
 }));
 
-import { writeJsonAtomic } from '../atomicWrite';
+import { cleanupTempFiles, writeJsonAtomic } from '../atomicWrite';
 
 describe('writeJsonAtomic', () => {
   beforeEach(() => {
@@ -51,5 +60,47 @@ describe('writeJsonAtomic', () => {
       'rename failed'
     );
     expect(mocks.rmSync).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('cleanupTempFiles', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('should remove stale temp files and keep fresh and unrelated ones', () => {
+    const now = Date.now();
+    mocks.readdirSync.mockReturnValue([
+      'config.json.111.tmp',
+      'history.json.222.tmp',
+      'config.json',
+      'notes.txt',
+    ]);
+    mocks.statSync.mockImplementation((path: string) => ({
+      mtimeMs: path.includes('111') ? now - 120_000 : now,
+    }));
+
+    cleanupTempFiles('/data');
+
+    expect(mocks.unlinkSync).toHaveBeenCalledTimes(1);
+    expect(mocks.unlinkSync).toHaveBeenCalledWith('/data/config.json.111.tmp');
+  });
+
+  it('should ignore a missing or unreadable directory', () => {
+    mocks.readdirSync.mockImplementation(() => {
+      throw new Error('ENOENT');
+    });
+
+    expect(() => cleanupTempFiles('/missing')).not.toThrow();
+  });
+
+  it('should ignore a temp file that cannot be inspected', () => {
+    mocks.readdirSync.mockReturnValue(['config.json.333.tmp']);
+    mocks.statSync.mockImplementation(() => {
+      throw new Error('EACCES');
+    });
+
+    expect(() => cleanupTempFiles('/data')).not.toThrow();
+    expect(mocks.unlinkSync).not.toHaveBeenCalled();
   });
 });
