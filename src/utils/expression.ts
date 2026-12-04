@@ -16,6 +16,7 @@ const parser = new Parser({
 
 export const ERROR_INVALID_EXPRESSION = 'Error: invalid expression';
 export const ERROR_OUT_OF_RANGE = 'Error: out of range';
+export const ERROR_EMPTY_EXPRESSION = 'Error: empty expression';
 
 // expr-eval returns Infinity for a zero divisor; throwing here keeps that case
 // distinct from an overflow, which is also a non-finite result.
@@ -29,6 +30,9 @@ operators.binaryOps['/'] = (a: number, b: number): number => {
 };
 
 const EXPRESSION_CHARS = /^[0-9+\-*/(). ]$/;
+// Whole-string guard so the evaluator itself stays arithmetic-only, even when
+// called directly without the input mask. Blocks `^`, `%`, `e`, and functions.
+const ARITHMETIC_EXPRESSION = /^[0-9+\-*/(). ]+$/;
 
 export interface TextEdit {
   text: string;
@@ -81,7 +85,10 @@ export const deleteBefore = (text: string, cursor: number): TextEdit => {
 export const evaluateExpression = (input: string): CalculateOutput => {
   const trimmed = input.trim();
   if (trimmed === '') {
-    return { error: 'Error: empty expression' };
+    return { error: ERROR_EMPTY_EXPRESSION };
+  }
+  if (!ARITHMETIC_EXPRESSION.test(trimmed)) {
+    return { error: ERROR_INVALID_EXPRESSION };
   }
   try {
     const output = parser.parse(trimmed).evaluate();

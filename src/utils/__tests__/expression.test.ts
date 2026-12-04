@@ -107,6 +107,21 @@ describe('evaluateExpression', () => {
       error: 'Error: invalid expression',
     });
   });
+
+  it('should reject operators and functions outside arithmetic', () => {
+    expect(evaluateExpression('2^3')).toEqual({
+      error: 'Error: invalid expression',
+    });
+    expect(evaluateExpression('5%2')).toEqual({
+      error: 'Error: invalid expression',
+    });
+    expect(evaluateExpression('sin(0)')).toEqual({
+      error: 'Error: invalid expression',
+    });
+    expect(evaluateExpression('1e5')).toEqual({
+      error: 'Error: invalid expression',
+    });
+  });
 });
 
 describe('isValidExpressionInput', () => {
