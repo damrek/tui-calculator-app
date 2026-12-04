@@ -1,7 +1,18 @@
 import { Parser } from 'expr-eval';
 import { CalculateOutput, DIVISION_BY_ZERO_ERROR } from './calculator';
 
-const parser = new Parser();
+const parser = new Parser({
+  allowMemberAccess: false,
+  operators: {
+    assignment: false,
+    comparison: false,
+    concatenate: false,
+    conditional: false,
+    fndef: false,
+    in: false,
+    logical: false,
+  },
+});
 
 export const ERROR_INVALID_EXPRESSION = 'Error: invalid expression';
 export const ERROR_OUT_OF_RANGE = 'Error: out of range';

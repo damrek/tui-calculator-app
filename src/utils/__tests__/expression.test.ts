@@ -89,6 +89,24 @@ describe('evaluateExpression', () => {
       error: 'Error: division by zero',
     });
   });
+
+  it('should reject member access', () => {
+    expect(evaluateExpression('(1).constructor')).toEqual({
+      error: 'Error: invalid expression',
+    });
+  });
+
+  it('should reject assignments and function definitions', () => {
+    expect(evaluateExpression('f(x)=x')).toEqual({
+      error: 'Error: invalid expression',
+    });
+  });
+
+  it('should reject comparisons', () => {
+    expect(evaluateExpression('1 < 2')).toEqual({
+      error: 'Error: invalid expression',
+    });
+  });
 });
 
 describe('isValidExpressionInput', () => {
