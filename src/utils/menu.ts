@@ -21,6 +21,3 @@ export const MENU_ITEMS: readonly MenuItem[] = [
 ];
 
 export const MENU_OPTIONS = MENU_ITEMS.length;
-
-export const getMenuOperations = (): Operation[] =>
-  MENU_ITEMS.flatMap((item) => (item.operation ? [item.operation] : []));

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { MENU_ITEMS, MENU_OPTIONS, getMenuOperations } from '../menu';
+import { MENU_ITEMS, MENU_OPTIONS } from '../menu';
 
 describe('MENU_ITEMS', () => {
   it('should expose a single ordered menu definition', () => {
@@ -13,10 +13,6 @@ describe('MENU_ITEMS', () => {
       'exit',
     ]);
     expect(MENU_OPTIONS).toBe(MENU_ITEMS.length);
-  });
-
-  it('should map the four operations in menu order', () => {
-    expect(getMenuOperations()).toEqual(['sum', 'sub', 'mul', 'div']);
   });
 
   it('should mark only the exit item as dangerous', () => {

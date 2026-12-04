@@ -5,7 +5,7 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import { loadConfig, saveConfig } from '../utils/config';
+import { loadConfig, updateConfig } from '../utils/config';
 import { translate, translateLanguageName } from './index';
 import type { Language } from './index';
 
@@ -32,7 +32,7 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const setLanguage = useCallback((next: Language) => {
     setLanguageState(next);
-    saveConfig({ ...loadConfig(), language: next });
+    updateConfig({ language: next });
   }, []);
 
   const value = useMemo<I18nValue>(

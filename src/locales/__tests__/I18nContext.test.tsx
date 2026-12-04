@@ -5,6 +5,7 @@ import { render, fireEvent } from '@testing-library/react';
 const configMocks = vi.hoisted(() => ({
   loadConfig: vi.fn(),
   saveConfig: vi.fn(),
+  updateConfig: vi.fn(),
 }));
 
 vi.mock('../../utils/config', () => configMocks);
@@ -78,9 +79,6 @@ describe('I18nProvider', () => {
 
     expect(getByTestId('language').textContent).toBe('fr');
     expect(getByTestId('title').textContent).toBe('Menu Calculatrice');
-    expect(configMocks.saveConfig).toHaveBeenCalledWith({
-      language: 'fr',
-      theme: 'ocean',
-    });
+    expect(configMocks.updateConfig).toHaveBeenCalledWith({ language: 'fr' });
   });
 });

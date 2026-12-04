@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import { useInput } from 'ink';
-import { loadConfig, saveConfig } from '../utils/config';
+import { loadConfig, updateConfig } from '../utils/config';
 import { themeNames, getThemeColors } from '../utils/themes';
 import type { ThemeName, ThemeColors } from '../utils/themes';
 
@@ -28,7 +28,7 @@ export function useTheme(options?: UseThemeOptions): UseThemeReturn {
   const handleSelectTheme = useCallback(() => {
     const newTheme = themeNames[selectorIndex];
     setThemeState(newTheme);
-    saveConfig({ ...loadConfig(), theme: newTheme });
+    updateConfig({ theme: newTheme });
     setShowSelector(false);
   }, [selectorIndex]);
 

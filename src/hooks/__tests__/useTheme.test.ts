@@ -11,6 +11,7 @@ const handlerHolder = vi.hoisted(() => ({
 const configMocks = vi.hoisted(() => ({
   loadConfig: vi.fn(),
   saveConfig: vi.fn(),
+  updateConfig: vi.fn(),
 }));
 
 vi.mock('ink', () => ({
@@ -77,7 +78,7 @@ describe('useTheme', () => {
     expect(result.current.selectorIndex).toBe(themeNames.indexOf('sunset'));
   });
 
-  it('should apply the theme and persist it without dropping the language', () => {
+  it('should apply the theme and persist it', () => {
     const { result } = renderHook(() => useTheme());
     fireKey('t', { ctrl: true });
     fireKey('', { downArrow: true });
@@ -85,8 +86,7 @@ describe('useTheme', () => {
 
     expect(result.current.showSelector).toBe(false);
     expect(result.current.theme).toBe(themeNames[1]);
-    expect(configMocks.saveConfig).toHaveBeenCalledWith({
-      language: 'en',
+    expect(configMocks.updateConfig).toHaveBeenCalledWith({
       theme: themeNames[1],
     });
   });
@@ -97,6 +97,6 @@ describe('useTheme', () => {
     fireKey('', { escape: true });
 
     expect(result.current.showSelector).toBe(false);
-    expect(configMocks.saveConfig).not.toHaveBeenCalled();
+    expect(configMocks.updateConfig).not.toHaveBeenCalled();
   });
 });

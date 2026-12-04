@@ -54,3 +54,8 @@ export function saveConfig(config: Config): void {
     // Ignore write errors
   }
 }
+
+/** Persists only the given fields, keeping the rest of the stored config. */
+export function updateConfig(patch: Partial<Config>): void {
+  saveConfig({ ...loadConfig(), ...patch });
+}
