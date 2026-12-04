@@ -19,9 +19,15 @@ export const ERROR_OUT_OF_RANGE = 'Error: out of range';
 export const ERROR_EMPTY_EXPRESSION = 'Error: empty expression';
 
 // expr-eval returns Infinity for a zero divisor; throwing here keeps that case
-// distinct from an overflow, which is also a non-finite result.
+// distinct from an overflow, which is also a non-finite result. `binaryOps` is
+// an undocumented Parser internal (stable across 2.0.x) that Expression
+// evaluates against; the guard fails fast if a library upgrade drops it,
+// instead of silently reporting div-by-zero as out of range.
 type BinaryOperators = { '/': (a: number, b: number) => number };
 const operators = parser as unknown as { binaryOps: BinaryOperators };
+if (typeof operators.binaryOps?.['/'] !== 'function') {
+  throw new Error('expr-eval Parser.binaryOps["/"] is unavailable');
+}
 operators.binaryOps['/'] = (a: number, b: number): number => {
   if (b === 0) {
     throw new Error(DIVISION_BY_ZERO_ERROR);

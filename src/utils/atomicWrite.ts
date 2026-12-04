@@ -9,7 +9,9 @@ import {
 } from 'fs';
 import { join } from 'path';
 
-const TEMP_FILE_PATTERN = /\.\d+\.tmp$/;
+// Only temp files produced by writeJsonAtomic for this app's own files are
+// removed; anything else in the directory is left alone.
+const TEMP_FILE_PATTERN = /^(?:config|history)\.json\.\d+\.tmp$/;
 const DEFAULT_TEMP_MAX_AGE_MS = 60_000;
 
 /**

@@ -86,6 +86,16 @@ describe('cleanupTempFiles', () => {
     expect(mocks.unlinkSync).toHaveBeenCalledWith('/data/config.json.111.tmp');
   });
 
+  it('should leave tmp-shaped files that atomic writes never created', () => {
+    const now = Date.now();
+    mocks.readdirSync.mockReturnValue(['other.999.tmp', 'budget.2024.tmp']);
+    mocks.statSync.mockImplementation(() => ({ mtimeMs: now - 120_000 }));
+
+    cleanupTempFiles('/data');
+
+    expect(mocks.unlinkSync).not.toHaveBeenCalled();
+  });
+
   it('should ignore a missing or unreadable directory', () => {
     mocks.readdirSync.mockImplementation(() => {
       throw new Error('ENOENT');
