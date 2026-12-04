@@ -113,7 +113,9 @@ const calculateResult = (
     return { result: undefined, error: undefined };
   }
   if (!isValidNumberInput(inputs[0]) || !isValidNumberInput(inputs[1])) {
-    return { result: undefined, error: t('input.errorInvalidNumber') };
+    // Incomplete literals like "-" or "." are valid prefixes, so they are
+    // reported on Enter instead of as a live error while the user types.
+    return { result: undefined, error: undefined };
   }
   const a = parseInput(inputs[0]);
   const b = parseInput(inputs[1]);
@@ -317,6 +319,14 @@ export const useAppInput = (options?: { inputEnabled?: boolean }) => {
         }
         const { inputs, operation } = state;
         if (inputs[0] === '' || inputs[1] === '' || operation === null) {
+          return;
+        }
+        if (!isValidNumberInput(inputs[0]) || !isValidNumberInput(inputs[1])) {
+          setState((s: AppState) => ({
+            ...s,
+            result: undefined,
+            error: t('input.errorInvalidNumber'),
+          }));
           return;
         }
         if (state.result === undefined || state.error) {

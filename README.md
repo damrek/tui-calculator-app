@@ -7,7 +7,7 @@ A terminal calculator built with [Ink](https://github.com/vadimdemedes/ink) (Rea
 - Four operation modes: sum, subtract, multiply, divide
 - Free expression mode (`3 + 5 * 2`) with parentheses, evaluated live as you type — no need to press "continue"
 - Editable input with a visible cursor — move with ←/→, insert or backspace at any position
-- Smart input validation (input masking) — invalid entries like `1.2.3`, `5-`, or doubled signs are rejected as you type; incomplete values like `.` or `-` report an error instead of being treated as zero
+- Smart input validation (input masking) — invalid entries like `1.2.3`, `5-`, or doubled signs are rejected as you type; incomplete values like `.` or `-` are reported when you press Enter instead of being treated as zero
 - Division by zero handled gracefully with an error message instead of a crash; non-finite results report "Error: out of range" instead of showing `Infinity`
 - Expression errors are reported when you press Enter, so a half-typed expression never flashes red
 - History of the last 5 operations, shown inline below the result and persisted across sessions in `~/.calculator/history.json` — clear it anytime from the menu

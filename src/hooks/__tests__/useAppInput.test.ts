@@ -782,7 +782,7 @@ describe('useAppInput', () => {
   });
 
   describe('numeric validation', () => {
-    it('should reject a lone decimal point instead of calculating with zero', () => {
+    it('should reject a lone decimal point on Enter instead of calculating with zero', () => {
       const { result } = renderHook(() => useAppInput());
       goToSumScreen();
 
@@ -792,10 +792,16 @@ describe('useAppInput', () => {
 
       expect(result.current.state.inputs[0]).toBe('.');
       expect(result.current.state.result).toBeUndefined();
+      expect(result.current.state.error).toBeUndefined();
+
+      fireKey('', { return: true });
+
       expect(result.current.state.error).toBe('Error: invalid number');
+      expect(result.current.state.result).toBeUndefined();
+      expect(result.current.state.history).toEqual([]);
     });
 
-    it('should reject a lone minus sign', () => {
+    it('should reject a lone minus sign on Enter', () => {
       const { result } = renderHook(() => useAppInput());
       goToSumScreen();
 
@@ -805,7 +811,41 @@ describe('useAppInput', () => {
 
       expect(result.current.state.inputs[0]).toBe('-');
       expect(result.current.state.result).toBeUndefined();
+      expect(result.current.state.error).toBeUndefined();
+
+      fireKey('', { return: true });
+
       expect(result.current.state.error).toBe('Error: invalid number');
+      expect(result.current.state.result).toBeUndefined();
+      expect(result.current.state.history).toEqual([]);
+    });
+
+    it('should not flash an invalid-number error while typing a negative second operand', () => {
+      const { result } = renderHook(() => useAppInput());
+      goToSumScreen();
+      typeDigits('5');
+      fireKey('', { downArrow: true });
+
+      fireKey('-', {});
+      expect(result.current.state.error).toBeUndefined();
+
+      fireKey('3', {});
+      expect(result.current.state.error).toBeUndefined();
+      expect(result.current.state.result).toBe(2);
+    });
+
+    it('should not flash an invalid-number error while typing a decimal second operand', () => {
+      const { result } = renderHook(() => useAppInput());
+      goToSumScreen();
+      typeDigits('2');
+      fireKey('', { downArrow: true });
+
+      fireKey('.', {});
+      expect(result.current.state.error).toBeUndefined();
+
+      fireKey('5', {});
+      expect(result.current.state.error).toBeUndefined();
+      expect(result.current.state.result).toBe(2.5);
     });
 
     it('should accept a decimal without an integer part', () => {
