@@ -1,0 +1,41 @@
+# Clean architecture & clean code fixes
+
+Branch: `feat/tui-robustness` · Delivery: local work-unit commits, `ask-on-risk` (no PR unless the user asks) · Tests: `npx vitest run <file>` focused, `npm run test:run` suite.
+
+Objective: fix the Architecture & clean-code findings from the 2026-12-04 audit — state-machine purity in `useAppInput`, selector-hook duplication, history React keys — with zero behavior changes.
+
+## Specs
+
+S1 — Extract a pure app reducer from `useAppInput.ts`:
+- All menu/binary/expression state transitions move to a pure `appReducer(state, action)` in new `src/hooks/appReducer.ts`: no `fs`, no clipboard, no Ink imports.
+- `state.error` holds a typed error code (`'div-zero' | 'out-of-range' | 'invalid-number' | 'invalid-expression'`), not a localized string; `App.tsx` maps code → `t()` key at the presentation edge using the existing locale keys (`input.errorDivZero`, `input.errorOutOfRange`, `input.errorInvalidNumber`, `input.errorInvalidExpression`).
+- Side effects (`saveHistory`, `copyToClipboard`, feedback/cleared timers) stay in `useAppInput.ts`, which keeps the keystroke→action mapping and the batched-stdin replay semantics (named keys never split; multi-codepoint chunks replayed with no key flags).
+- Reuse the existing pure helpers (`calculate`, `parseInput`, `isValidNumberInput`, `evaluateExpression`, `isValidExpressionInput`, `insertAt`, `deleteBefore`, `appendHistory`, `splitKeystrokes`, `MENU_ITEMS`, `MENU_OPTIONS`); never re-implement them. The `DIVISION_BY_ZERO_ERROR` string contract stays as-is.
+- Public behavior unchanged: existing `src/hooks/__tests__/useAppInput.test.ts` assertions stay green; names consumed by tests or `App.tsx` (`useAppInput`, `HistoryEntry`, `isValidInput`, the `appendHistory`/`MAX_HISTORY` re-exports) keep working, via re-export if the definition moves.
+- New pure tests in new `src/hooks/__tests__/appReducer.test.ts` cover the state transitions; RED before implementation, no Ink mocks, no i18n stubs.
+
+S2 — Deduplicate the selector overlay logic:
+- New generic `src/hooks/useSelectorList.ts` owns the shared overlay behavior: open/close, selector index, up/down/return/escape handling, optional hotkey (`enableHotkey`, hotkey char).
+- `useLanguage` and `useTheme` become thin adapters that supply only `onSelect` (set state + `updateConfig` persistence) and their lists (`languages`, `themeNames`).
+- Public return shapes of `useLanguage`/`useTheme` are unchanged, so `App.tsx` needs no change and `src/hooks/__tests__/useLanguage.test.ts` / `useTheme.test.ts` stay green (test file edits allowed only where they stub an internal that moved, never the behavioral assertions).
+- Hotkey ownership stays with `App` (`{ enableHotkey: false }` option must keep working).
+
+S3 — Stable React keys for history rows (user-approved: add optional entry id):
+- `HistoryEntry` gains an optional `id`; `appendHistory` stamps ids from an internal monotonic counter; `loadHistory` normalizes legacy entries without `id` by stamping them too, so every in-memory entry has an id; `isHistoryEntry` accepts legacy entries without `id` and validates `id` shape when present.
+- `App.tsx` `renderHistory` keys rows by `entry.id`.
+- Persisted format change is additive only: files written by older versions load unchanged.
+- Risk: item 1 (additive persisted-format change) — own work-unit commit, independent verification.
+
+Non-goals: dependency fixes (`react-devtools-core`, `npm audit fix`), `expr-eval-fork` migration, any behavior or UI change, any locale/theme change.
+
+## Tasks
+
+T1 · S1 · route: delegated writer (parallel, disjoint surface) · status: pending · commit: —
+T2 · S2 · route: delegated writer (parallel, disjoint surface) · status: pending · commit: —
+T3 · S3 · route: inline by parent, after T1 lands (both touch `App.tsx`) · status: pending · commit: —
+
+## Log
+
+L1 (2026-12-04, user): "i want to fix in this branch the Architecture & clean code findings, whats your plan?"
+L2 (2026-12-04, user, plan approval): approved the 3-unit plan; T3 choice: "Add optional entry id (Recommended)".
+L3 (2026-12-04, parent): tree clean on `feat/tui-robustness` (HEAD e7b9e30) before parallel writers; no project skill registry found; distinct from existing `odd/tasks/tui-robustness.md`.

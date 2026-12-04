@@ -276,9 +276,10 @@ src/
 │   └── __tests__/            # Component tests (selectors)
 ├── hooks/
 │   ├── useAppInput.ts        # App state, input handling; persists history via utils/history
-│   ├── useLanguage.ts        # Language state, Ctrl+L handler, selector logic
-│   ├── useTheme.ts           # Theme state, Ctrl+T handler, selector logic
-│   └── __tests__/            # Hook tests (useAppInput, useLanguage, useTheme)
+│   ├── useLanguage.ts        # Language state; thin adapter over useSelectorList (Ctrl+L)
+│   ├── useTheme.ts           # Theme state; thin adapter over useSelectorList (Ctrl+T)
+│   ├── useSelectorList.ts    # Generic selector overlay: open/close, arrows, confirm, hotkey
+│   └── __tests__/            # Hook tests (useAppInput, useLanguage, useTheme, useSelectorList)
 ├── locales/
 │   ├── I18nContext.tsx       # I18nProvider and useI18n() hook
 │   ├── index.ts              # Pure translation lookup and language list
@@ -319,7 +320,7 @@ npm run test:coverage  # Run with coverage report
 ### Test Structure
 
 - Logic tests: `src/utils/__tests__/` — calculator, expression, validation, history, config, clipboard, keystrokes, themes
-- Hook tests: `src/hooks/__tests__/` — useAppInput, useLanguage, useTheme
+- Hook tests: `src/hooks/__tests__/` — useAppInput, useLanguage, useTheme, useSelectorList
 - Component tests: `src/components/__tests__/` — LanguageSelector, ThemeSelector
 - Locale tests: `src/locales/__tests__/`
 - Test files follow the pattern `*.test.ts` / `*.test.tsx`, mirroring the source name
