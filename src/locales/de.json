@@ -27,6 +27,8 @@
     "historyLabel": "Verlauf:",
     "errorDivZero": "Fehler: Division durch null",
     "errorInvalidExpression": "Fehler: ungültiger Ausdruck",
+    "errorInvalidNumber": "Fehler: ungültige Zahl",
+    "errorOutOfRange": "Fehler: außerhalb des Bereichs",
     "copyHint": "Strg+Y zum Kopieren des Ergebnisses",
     "copySuccess": "In die Zwischenablage kopiert!",
     "copyError": "Kopieren fehlgeschlagen"

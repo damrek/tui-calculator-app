@@ -5,6 +5,8 @@ const mocks = vi.hoisted(() => ({
   readFileSync: vi.fn(),
   writeFileSync: vi.fn(),
   mkdirSync: vi.fn(),
+  renameSync: vi.fn(),
+  rmSync: vi.fn(),
 }));
 
 vi.mock('fs', () => ({
@@ -13,14 +15,18 @@ vi.mock('fs', () => ({
     readFileSync: mocks.readFileSync,
     writeFileSync: mocks.writeFileSync,
     mkdirSync: mocks.mkdirSync,
+    renameSync: mocks.renameSync,
+    rmSync: mocks.rmSync,
   },
   existsSync: mocks.existsSync,
   readFileSync: mocks.readFileSync,
   writeFileSync: mocks.writeFileSync,
   mkdirSync: mocks.mkdirSync,
+  renameSync: mocks.renameSync,
+  rmSync: mocks.rmSync,
 }));
 
-import { loadConfig, saveConfig } from '../config';
+import { loadConfig, saveConfig, updateConfig } from '../config';
 import { languages } from '../../locales';
 import { defaultTheme, themeNames } from '../themes';
 
@@ -114,7 +120,11 @@ describe('saveConfig', () => {
 
     expect(mocks.writeFileSync).toHaveBeenCalledTimes(1);
     const [filePath, content] = mocks.writeFileSync.mock.calls[0];
-    expect(String(filePath)).toMatch(/config\.json$/);
+    expect(String(filePath)).toMatch(/config\.json\.\d+\.tmp$/);
+    expect(mocks.renameSync).toHaveBeenCalledWith(
+      String(filePath),
+      expect.stringMatching(/config\.json$/)
+    );
     expect(JSON.parse(String(content))).toEqual({
       language: 'fr',
       theme: 'mono',
@@ -130,5 +140,41 @@ describe('saveConfig', () => {
     expect(() =>
       saveConfig({ language: 'en', theme: defaultTheme })
     ).not.toThrow();
+  });
+});
+
+describe('updateConfig', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('should merge the patch into the stored config', () => {
+    mocks.existsSync.mockReturnValue(true);
+    mocks.readFileSync.mockReturnValue(
+      JSON.stringify({ language: 'en', theme: 'ocean' })
+    );
+
+    updateConfig({ theme: 'sunset' });
+
+    const [, content] = mocks.writeFileSync.mock.calls[0];
+    expect(JSON.parse(String(content))).toEqual({
+      language: 'en',
+      theme: 'sunset',
+    });
+  });
+
+  it('should keep a stored language when only the theme changes', () => {
+    mocks.existsSync.mockReturnValue(true);
+    mocks.readFileSync.mockReturnValue(
+      JSON.stringify({ language: 'fr', theme: 'ocean' })
+    );
+
+    updateConfig({ theme: 'mono' });
+
+    const [, content] = mocks.writeFileSync.mock.calls[0];
+    expect(JSON.parse(String(content))).toEqual({
+      language: 'fr',
+      theme: 'mono',
+    });
   });
 });

@@ -76,6 +76,52 @@ describe('evaluateExpression', () => {
       error: 'Error: division by zero',
     });
   });
+
+  it('should report an overflow as out of range, not division by zero', () => {
+    const big = `1${'0'.repeat(200)}`;
+    expect(evaluateExpression(`${big}*${big}`)).toEqual({
+      error: 'Error: out of range',
+    });
+  });
+
+  it('should keep a division by zero inside a larger expression distinct', () => {
+    expect(evaluateExpression('(2 + 3) / (4 - 4)')).toEqual({
+      error: 'Error: division by zero',
+    });
+  });
+
+  it('should reject member access', () => {
+    expect(evaluateExpression('(1).constructor')).toEqual({
+      error: 'Error: invalid expression',
+    });
+  });
+
+  it('should reject assignments and function definitions', () => {
+    expect(evaluateExpression('f(x)=x')).toEqual({
+      error: 'Error: invalid expression',
+    });
+  });
+
+  it('should reject comparisons', () => {
+    expect(evaluateExpression('1 < 2')).toEqual({
+      error: 'Error: invalid expression',
+    });
+  });
+
+  it('should reject operators and functions outside arithmetic', () => {
+    expect(evaluateExpression('2^3')).toEqual({
+      error: 'Error: invalid expression',
+    });
+    expect(evaluateExpression('5%2')).toEqual({
+      error: 'Error: invalid expression',
+    });
+    expect(evaluateExpression('sin(0)')).toEqual({
+      error: 'Error: invalid expression',
+    });
+    expect(evaluateExpression('1e5')).toEqual({
+      error: 'Error: invalid expression',
+    });
+  });
 });
 
 describe('isValidExpressionInput', () => {

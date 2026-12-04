@@ -5,14 +5,15 @@ A terminal calculator built with [Ink](https://github.com/vadimdemedes/ink) (Rea
 ## Features
 
 - Four operation modes: sum, subtract, multiply, divide
-- Free expression mode (`3 + 5 * 2`) with parentheses, evaluated live as you type — no need to press "continue"
-- Editable input with a visible cursor — move with ←/→, insert or backspace at any position
-- Smart input validation (input masking) — invalid entries like `1.2.3`, `5-`, or doubled signs are rejected as you type
-- Division by zero handled gracefully with an error message instead of a crash
-- History of the last 5 operations, shown inline below the result and persisted across sessions in `~/.calculator/history.json` — clear it anytime from the menu
-- Press Enter to save an operation to the history and stay on the screen, ready for the next one (Esc goes back to the menu)
+- Free expression mode (`3 + 5 * 2`) with parentheses, evaluated live as you type
+- Editable input with a visible cursor — move with ←/→, insert or backspace anywhere
+- Input masking rejects malformed entries (`1.2.3`, `5-`) as you type; incomplete values (`.`, `-`) and expression errors are reported on Enter
+- Division by zero and out-of-range results show a localized error instead of crashing or printing `Infinity`
+- History of the last 5 operations, persisted in `~/.calculator/history.json` and clearable from the menu
+- Press Enter to save an operation and stay on the screen (Esc returns to the menu)
 - Copy the full expression (`5 + 3 = 8`) to the clipboard
 - Five languages and four themes, both persisted across sessions
+- Exit unmounts cleanly and restores the terminal; config and history writes are atomic
 
 ## Keyboard Shortcuts
 
@@ -94,7 +95,8 @@ src/
 │   ├── useTheme.ts           # Theme state, Ctrl+T handler, selector logic
 │   └── __tests__/            # Hook tests
 ├── locales/
-│   ├── index.ts              # Translation loader and t() helper
+│   ├── I18nContext.tsx       # I18nProvider and useI18n() hook
+│   ├── index.ts              # Pure translation lookup and language list
 │   ├── en.json               # English (default)
 │   ├── es.json               # Spanish
 │   ├── fr.json               # French

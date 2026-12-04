@@ -1,10 +1,11 @@
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs';
+import { readFileSync, mkdirSync, existsSync } from 'fs';
 import { homedir } from 'os';
 import { join } from 'path';
 import { languages, defaultLanguage } from '../locales';
 import type { Language } from '../locales';
 import { defaultTheme, isThemeName } from './themes';
 import type { ThemeName } from './themes';
+import { writeJsonAtomic } from './atomicWrite';
 
 export const CONFIG_DIR = join(homedir(), '.calculator');
 const CONFIG_FILE = join(CONFIG_DIR, 'config.json');
@@ -40,7 +41,7 @@ export function loadConfig(): Config {
       };
     }
   } catch {
-    // Ignore errors, return defaults
+    // A missing or corrupt config falls back to defaults.
   }
   return { language: defaultLanguage, theme: defaultTheme };
 }
@@ -48,8 +49,13 @@ export function loadConfig(): Config {
 export function saveConfig(config: Config): void {
   try {
     ensureConfigDir();
-    writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2), 'utf-8');
+    writeJsonAtomic(CONFIG_FILE, config);
   } catch {
-    // Ignore write errors
+    // Best-effort persistence; a write failure must not end the session.
   }
+}
+
+/** Persists only the given fields, keeping the rest of the stored config. */
+export function updateConfig(patch: Partial<Config>): void {
+  saveConfig({ ...loadConfig(), ...patch });
 }

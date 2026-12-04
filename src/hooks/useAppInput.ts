@@ -1,74 +1,21 @@
-import { useInput } from 'ink';
-import { useState, useCallback, useEffect } from 'react';
-import {
-  calculate,
-  parseInput,
-  Operation,
-  getOperationSymbol,
-  DIVISION_BY_ZERO_ERROR,
-} from '../utils/calculator';
-import {
-  evaluateExpression,
-  isValidExpressionInput,
-  insertAt,
-  deleteBefore,
-} from '../utils/expression';
+import { useApp, useInput } from 'ink';
+import { useReducer, useEffect, useRef } from 'react';
+import { getOperationSymbol } from '../utils/calculator';
 import { copyToClipboard } from '../utils/clipboard';
 import { splitKeystrokes } from '../utils/keystrokes';
-import { loadHistory, saveHistory, appendHistory } from '../utils/history';
-import type { HistoryEntry } from '../utils/history';
-import { t } from '../locales';
+import { loadHistory, saveHistory } from '../utils/history';
+import { MENU_ITEMS } from '../utils/menu';
+import {
+  appReducer,
+  createInitialState,
+  isBinaryInputScreen,
+  BINARY_INPUT_CHARS,
+} from './appReducer';
 
 export { appendHistory, MAX_HISTORY } from '../utils/history';
 export type { HistoryEntry } from '../utils/history';
-
-type Screen =
-  | 'menu'
-  | 'input-sum'
-  | 'input-sub'
-  | 'input-mul'
-  | 'input-div'
-  | 'input-expression';
-
-export interface AppState {
-  screen: Screen;
-  result?: number;
-  error?: string;
-  selectedIndex: number;
-  inputIndex: number;
-  inputs: string[];
-  expressionInput: string;
-  expressionCursor: number;
-  operation: Operation | null;
-  history: HistoryEntry[];
-  historyCleared: boolean;
-  copyFeedback: 'copied' | 'copy-failed' | null;
-}
-
-const FEEDBACK_TIMEOUT = 1500;
-
-const OPERATIONS: readonly Operation[] = ['sum', 'sub', 'mul', 'div'];
-const BINARY_SCREENS: Record<Operation, Screen> = {
-  sum: 'input-sum',
-  sub: 'input-sub',
-  mul: 'input-mul',
-  div: 'input-div',
-};
-const EXPRESSION_MENU_INDEX = OPERATIONS.length;
-const CLEAR_HISTORY_MENU_INDEX = EXPRESSION_MENU_INDEX + 1;
-// 4 binary operations + expression + clear history + exit
-const MENU_OPTIONS = CLEAR_HISTORY_MENU_INDEX + 2;
-const BINARY_INPUT_CHARS = /^[0-9.-]$/;
-
-export const isValidInput = (current: string, newChar: string): boolean => {
-  if (newChar === '.') {
-    return !current.includes('.');
-  }
-  if (newChar === '-') {
-    return current.length === 0;
-  }
-  return true;
-};
+export { isValidInput } from './appReducer';
+export type { AppState, AppErrorCode } from './appReducer';
 
 export interface KeyInput {
   upArrow: boolean;
@@ -81,6 +28,8 @@ export interface KeyInput {
   delete: boolean;
   ctrl: boolean;
 }
+
+const FEEDBACK_TIMEOUT = 1500;
 
 const NO_KEY_FLAGS: KeyInput = {
   upArrow: false,
@@ -105,77 +54,23 @@ const hasNamedKey = (key: KeyInput): boolean =>
   key.delete ||
   key.ctrl;
 
-const calculateResult = (
-  inputs: string[],
-  operation: Operation | null
-): Pick<AppState, 'result' | 'error'> => {
-  if (!operation || inputs[0] === '' || inputs[1] === '') {
-    return { result: undefined, error: undefined };
-  }
-  const a = parseInput(inputs[0]);
-  const b = parseInput(inputs[1]);
-  const output = calculate(a, b, operation);
-  if ('error' in output) {
-    return { result: undefined, error: t('input.errorDivZero') };
-  }
-  return { result: output.result, error: undefined };
-};
-
-const calculateExpressionResult = (
-  expression: string
-): Pick<AppState, 'result' | 'error'> => {
-  if (expression.trim() === '') {
-    return { result: undefined, error: undefined };
-  }
-  const output = evaluateExpression(expression);
-  if ('error' in output) {
-    if (output.error === DIVISION_BY_ZERO_ERROR) {
-      return { result: undefined, error: t('input.errorDivZero') };
-    }
-    return { result: undefined, error: t('input.errorInvalidExpression') };
-  }
-  return { result: output.result, error: undefined };
-};
-
 export const useAppInput = (options?: { inputEnabled?: boolean }) => {
   const isActive = options?.inputEnabled ?? true;
-  const [state, setState] = useState<AppState>({
-    screen: 'menu',
-    selectedIndex: 0,
-    inputIndex: 0,
-    inputs: ['', ''],
-    expressionInput: '',
-    expressionCursor: 0,
-    operation: null,
-    history: loadHistory(),
-    historyCleared: false,
-    copyFeedback: null,
-  });
-
-  const goToScreen = useCallback(
-    (screen: Screen, operation: Operation | null) => {
-      setState((s: AppState) => ({
-        ...s,
-        screen,
-        selectedIndex: 0,
-        inputIndex: 0,
-        inputs: ['', ''],
-        expressionInput: '',
-        expressionCursor: 0,
-        operation,
-        result: undefined,
-        error: undefined,
-        historyCleared: false,
-        copyFeedback: null,
-      }));
-    },
-    []
+  const { exit } = useApp();
+  const [state, dispatch] = useReducer(appReducer, undefined, () =>
+    createInitialState(loadHistory())
   );
 
-  const handleClearHistory = useCallback(() => {
-    setState((s: AppState) => ({ ...s, history: [], historyCleared: true }));
-    saveHistory([]);
-  }, []);
+  // History persistence: save whenever the history identity changes. The
+  // mount run is skipped because that array was just read from disk.
+  const isHistoryEffectMount = useRef(true);
+  useEffect(() => {
+    if (isHistoryEffectMount.current) {
+      isHistoryEffectMount.current = false;
+      return;
+    }
+    saveHistory(state.history);
+  }, [state.history]);
 
   const handleCopyResult = (): void => {
     if (state.result === undefined || state.error) {
@@ -193,10 +88,10 @@ export const useAppInput = (options?: { inputEnabled?: boolean }) => {
       return;
     }
     void copyToClipboard(text).then((ok) => {
-      setState((s: AppState) => ({
-        ...s,
-        copyFeedback: ok ? 'copied' : 'copy-failed',
-      }));
+      dispatch({
+        type: 'copy-feedback-set',
+        feedback: ok ? 'copied' : 'copy-failed',
+      });
     });
   };
 
@@ -205,9 +100,7 @@ export const useAppInput = (options?: { inputEnabled?: boolean }) => {
       return;
     }
     const timer = setTimeout(() => {
-      setState((s: AppState) =>
-        s.copyFeedback === null ? s : { ...s, copyFeedback: null }
-      );
+      dispatch({ type: 'dismiss-copy-feedback' });
     }, FEEDBACK_TIMEOUT);
     return () => clearTimeout(timer);
   }, [state.copyFeedback]);
@@ -217,49 +110,33 @@ export const useAppInput = (options?: { inputEnabled?: boolean }) => {
       return;
     }
     const timer = setTimeout(() => {
-      setState((s: AppState) =>
-        s.historyCleared ? { ...s, historyCleared: false } : s
-      );
+      dispatch({ type: 'dismiss-history-cleared' });
     }, FEEDBACK_TIMEOUT);
     return () => clearTimeout(timer);
   }, [state.historyCleared]);
 
-  const isBinaryInputScreen = (screen: Screen): boolean => {
-    return (
-      screen === 'input-sum' ||
-      screen === 'input-sub' ||
-      screen === 'input-mul' ||
-      screen === 'input-div'
-    );
-  };
-
   const handleKeystroke = (input: string, key: KeyInput): void => {
     if (state.screen === 'menu') {
       if (key.upArrow) {
-        setState((s: AppState) => ({
-          ...s,
-          selectedIndex: (s.selectedIndex + MENU_OPTIONS - 1) % MENU_OPTIONS,
-        }));
+        dispatch({ type: 'menu-navigate', direction: -1 });
       } else if (key.downArrow) {
-        setState((s: AppState) => ({
-          ...s,
-          selectedIndex: (s.selectedIndex + 1) % MENU_OPTIONS,
-        }));
+        dispatch({ type: 'menu-navigate', direction: 1 });
       } else if (key.return) {
-        if (state.selectedIndex < OPERATIONS.length) {
-          const operation = OPERATIONS[state.selectedIndex];
-          goToScreen(BINARY_SCREENS[operation], operation);
-        } else if (state.selectedIndex === EXPRESSION_MENU_INDEX) {
-          goToScreen('input-expression', null);
-        } else if (state.selectedIndex === CLEAR_HISTORY_MENU_INDEX) {
-          handleClearHistory();
-        } else {
-          process.exit(0);
+        const item = MENU_ITEMS[state.selectedIndex];
+        if (item === undefined) {
+          return;
         }
+        // Exit is the one menu action that is a side effect, so the hook
+        // owns it; every other item is a pure state transition.
+        if (item.kind === 'exit') {
+          exit();
+          return;
+        }
+        dispatch({ type: 'menu-select' });
       }
     } else if (isBinaryInputScreen(state.screen)) {
       if (key.escape) {
-        goToScreen('menu', null);
+        dispatch({ type: 'back-to-menu' });
         return;
       }
       if (key.ctrl && input === 'y') {
@@ -267,72 +144,23 @@ export const useAppInput = (options?: { inputEnabled?: boolean }) => {
         return;
       }
       if (key.upArrow || key.downArrow) {
-        setState((s: AppState) => ({
-          ...s,
-          inputIndex: s.inputIndex === 0 ? 1 : 0,
-        }));
+        dispatch({ type: 'toggle-input' });
         return;
       }
       if (key.return) {
-        if (state.inputIndex === 0) {
-          setState((s: AppState) => ({ ...s, inputIndex: 1 }));
-          return;
-        }
-        const { inputs, operation } = state;
-        if (inputs[0] === '' || inputs[1] === '' || operation === null) {
-          return;
-        }
-        if (state.result === undefined || state.error) {
-          return;
-        }
-        const result = state.result;
-        const entry: HistoryEntry = {
-          kind: 'calculation',
-          a: parseInput(inputs[0]),
-          b: parseInput(inputs[1]),
-          operation,
-          result,
-        };
-        const nextHistory = appendHistory(state.history, entry);
-        saveHistory(nextHistory);
-        setState((s: AppState) => ({
-          ...s,
-          inputs: ['', ''],
-          inputIndex: 0,
-          ...calculateResult(['', ''], s.operation),
-          history: nextHistory,
-        }));
+        dispatch({ type: 'binary-commit' });
         return;
       }
       if (BINARY_INPUT_CHARS.test(input)) {
-        setState((s: AppState) => {
-          if (!isValidInput(s.inputs[s.inputIndex], input)) {
-            return s;
-          }
-          const newInputs = [...s.inputs];
-          newInputs[s.inputIndex] += input;
-          return {
-            ...s,
-            inputs: newInputs,
-            ...calculateResult(newInputs, s.operation),
-          };
-        });
+        dispatch({ type: 'binary-digit', char: input });
         return;
       }
       if (key.backspace || key.delete || input === '\b' || input === '\u007f') {
-        setState((s: AppState) => {
-          const newInputs = [...s.inputs];
-          newInputs[s.inputIndex] = newInputs[s.inputIndex].slice(0, -1);
-          return {
-            ...s,
-            inputs: newInputs,
-            ...calculateResult(newInputs, s.operation),
-          };
-        });
+        dispatch({ type: 'binary-backspace' });
       }
     } else if (state.screen === 'input-expression') {
       if (key.escape) {
-        goToScreen('menu', null);
+        dispatch({ type: 'back-to-menu' });
         return;
       }
       if (key.ctrl && input === 'y') {
@@ -340,69 +168,22 @@ export const useAppInput = (options?: { inputEnabled?: boolean }) => {
         return;
       }
       if (key.leftArrow) {
-        setState((s: AppState) => ({
-          ...s,
-          expressionCursor: Math.max(0, s.expressionCursor - 1),
-        }));
+        dispatch({ type: 'expression-cursor', direction: -1 });
         return;
       }
       if (key.rightArrow) {
-        setState((s: AppState) => ({
-          ...s,
-          expressionCursor: Math.min(
-            s.expressionInput.length,
-            s.expressionCursor + 1
-          ),
-        }));
+        dispatch({ type: 'expression-cursor', direction: 1 });
         return;
       }
       if (key.return) {
-        const expression = state.expressionInput.trim();
-        if (expression === '' || state.result === undefined || state.error) {
-          return;
-        }
-        const result = state.result;
-        const entry: HistoryEntry = {
-          kind: 'expression',
-          expression,
-          result,
-        };
-        const nextHistory = appendHistory(state.history, entry);
-        saveHistory(nextHistory);
-        setState((s: AppState) => ({
-          ...s,
-          expressionInput: '',
-          expressionCursor: 0,
-          ...calculateExpressionResult(''),
-          history: nextHistory,
-        }));
+        dispatch({ type: 'expression-commit' });
         return;
       }
       if (key.backspace || key.delete || input === '\b' || input === '\u007f') {
-        setState((s: AppState) => {
-          const edit = deleteBefore(s.expressionInput, s.expressionCursor);
-          return {
-            ...s,
-            expressionInput: edit.text,
-            expressionCursor: edit.cursor,
-            ...calculateExpressionResult(edit.text),
-          };
-        });
+        dispatch({ type: 'expression-delete' });
         return;
       }
-      setState((s: AppState) => {
-        const beforeCursor = s.expressionInput.slice(0, s.expressionCursor);
-        if (!isValidExpressionInput(s.expressionInput, input, beforeCursor)) {
-          return s;
-        }
-        const edit = insertAt(s.expressionInput, s.expressionCursor, input);
-        return {
-          ...s,
-          expressionInput: edit.text,
-          expressionCursor: edit.cursor,
-          ...calculateExpressionResult(edit.text),
-        };
-      });
+      dispatch({ type: 'expression-insert', char: input });
     }
   };
 
@@ -416,9 +197,8 @@ export const useAppInput = (options?: { inputEnabled?: boolean }) => {
         return;
       }
       // Replay uses NO_KEY_FLAGS, so only the printable insert and the delete
-      // paths are reachable. Both already read their state from the functional
-      // update, so the queued updates apply in order and each sees the previous
-      // result.
+      // paths are reachable. Each replayed char is dispatched separately, so
+      // the queued actions apply in order and each sees the previous result.
       for (const char of splitKeystrokes(input)) {
         handleKeystroke(char, NO_KEY_FLAGS);
       }

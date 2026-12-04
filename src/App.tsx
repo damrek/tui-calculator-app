@@ -1,29 +1,17 @@
 import React from 'react';
 import { Box, Text, useInput } from 'ink';
 import { useAppInput, HistoryEntry } from './hooks/useAppInput';
+import type { AppErrorCode } from './hooks/useAppInput';
 import { useLanguage } from './hooks/useLanguage';
 import { useTheme } from './hooks/useTheme';
 import { LanguageSelector } from './components/LanguageSelector';
 import { ThemeSelector } from './components/ThemeSelector';
-import { t } from './locales';
+import { useI18n } from './locales/I18nContext';
 import { getOperationSymbol } from './utils/calculator';
-
-interface MenuItem {
-  labelKey: string;
-  danger?: boolean;
-}
-
-const MENU_ITEMS: MenuItem[] = [
-  { labelKey: 'menu.sum' },
-  { labelKey: 'menu.sub' },
-  { labelKey: 'menu.mul' },
-  { labelKey: 'menu.div' },
-  { labelKey: 'menu.expression' },
-  { labelKey: 'menu.clearHistory' },
-  { labelKey: 'menu.exit', danger: true },
-];
+import { MENU_ITEMS } from './utils/menu';
 
 const App: React.FC = () => {
+  const { t } = useI18n();
   const language = useLanguage({ enableHotkey: false });
   const theme = useTheme({ enableHotkey: false });
   const { state } = useAppInput({
@@ -41,6 +29,21 @@ const App: React.FC = () => {
       theme.openSelector();
     }
   });
+
+  // The state machine stores typed error codes; they are localized here, at
+  // the presentation edge, so the reducer stays free of i18n.
+  const getErrorMessage = (code: AppErrorCode): string => {
+    switch (code) {
+      case 'div-zero':
+        return t('input.errorDivZero');
+      case 'out-of-range':
+        return t('input.errorOutOfRange');
+      case 'invalid-number':
+        return t('input.errorInvalidNumber');
+      case 'invalid-expression':
+        return t('input.errorInvalidExpression');
+    }
+  };
 
   const getOperationTitle = (): string => {
     switch (state.operation) {
@@ -75,7 +78,7 @@ const App: React.FC = () => {
     <Box flexDirection="column" marginTop={1}>
       <Text dimColor>{t('input.historyLabel')}</Text>
       {history.map((entry, index) => (
-        <Text key={index} dimColor>
+        <Text key={entry.id ?? index} dimColor>
           {' '}
           {entry.kind === 'expression'
             ? `${entry.expression} = ${entry.result}`
@@ -143,7 +146,7 @@ const App: React.FC = () => {
             {state.inputs[1]} ={' '}
             {state.error ? (
               <Text bold color={colors.danger}>
-                {state.error}
+                {getErrorMessage(state.error)}
               </Text>
             ) : (
               <Text bold color={colors.success}>
@@ -191,7 +194,7 @@ const App: React.FC = () => {
             {state.expressionInput} ={' '}
             {state.error ? (
               <Text bold color={colors.danger}>
-                {state.error}
+                {getErrorMessage(state.error)}
               </Text>
             ) : (
               <Text bold color={colors.success}>

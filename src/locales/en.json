@@ -27,6 +27,8 @@
     "historyLabel": "History:",
     "errorDivZero": "Error: division by zero",
     "errorInvalidExpression": "Error: invalid expression",
+    "errorInvalidNumber": "Error: invalid number",
+    "errorOutOfRange": "Error: out of range",
     "copyHint": "Ctrl+Y to copy result",
     "copySuccess": "Copied to clipboard!",
     "copyError": "Copy failed"

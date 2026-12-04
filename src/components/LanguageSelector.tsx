@@ -1,6 +1,7 @@
 import React from 'react';
 import { Box, Text } from 'ink';
-import { languages, getLanguageName, t } from '../locales';
+import { languages } from '../locales';
+import { useI18n } from '../locales/I18nContext';
 import type { ThemeColors } from '../utils/themes';
 
 interface LanguageSelectorProps {
@@ -12,6 +13,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   selectorIndex,
   colors,
 }) => {
+  const { t, getLanguageName } = useI18n();
   return (
     <Box
       flexDirection="column"

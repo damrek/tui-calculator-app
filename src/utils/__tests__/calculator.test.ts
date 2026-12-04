@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calculate, parseInput } from '../calculator';
+import { calculate, parseInput, isValidNumberInput } from '../calculator';
 
 describe('parseInput', () => {
   it('should parse valid positive integer', () => {
@@ -28,6 +28,24 @@ describe('parseInput', () => {
 
   it('should return 0 for whitespace string', () => {
     expect(parseInput('   ')).toBe(0);
+  });
+});
+
+describe('isValidNumberInput', () => {
+  it('should accept complete numbers', () => {
+    expect(isValidNumberInput('42')).toBe(true);
+    expect(isValidNumberInput('-2.5')).toBe(true);
+    expect(isValidNumberInput('.5')).toBe(true);
+    expect(isValidNumberInput('1.')).toBe(true);
+  });
+
+  it('should reject incomplete or malformed numbers', () => {
+    expect(isValidNumberInput('')).toBe(false);
+    expect(isValidNumberInput('.')).toBe(false);
+    expect(isValidNumberInput('-')).toBe(false);
+    expect(isValidNumberInput('-.')).toBe(false);
+    expect(isValidNumberInput('1.2.3')).toBe(false);
+    expect(isValidNumberInput('   ')).toBe(false);
   });
 });
 

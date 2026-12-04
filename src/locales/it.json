@@ -27,6 +27,8 @@
     "historyLabel": "Cronologia:",
     "errorDivZero": "Errore: divisione per zero",
     "errorInvalidExpression": "Errore: espressione non valida",
+    "errorInvalidNumber": "Errore: numero non valido",
+    "errorOutOfRange": "Errore: fuori intervallo",
     "copyHint": "Ctrl+Y per copiare il risultato",
     "copySuccess": "Copiato negli appunti!",
     "copyError": "Copia non riuscita"

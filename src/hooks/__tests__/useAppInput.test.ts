@@ -12,17 +12,36 @@ const clipboardMocks = vi.hoisted(() => ({
   copyToClipboard: vi.fn(),
 }));
 
+const appMocks = vi.hoisted(() => ({
+  exit: vi.fn(),
+}));
+
 vi.mock('ink', () => ({
   useInput: (
     handler: (input: string, key: Record<string, boolean>) => void
   ) => {
     handlerHolder.current = handler;
   },
+  useApp: () => ({ exit: appMocks.exit }),
 }));
 
 vi.mock('../../utils/clipboard', () => ({
   copyToClipboard: clipboardMocks.copyToClipboard,
 }));
+
+vi.mock('../../locales/I18nContext', async () => {
+  const { translate, translateLanguageName } = await import('../../locales');
+  return {
+    useI18n: () => ({
+      language: 'en',
+      setLanguage: vi.fn(),
+      t: (key: string, params?: Record<string, string>) =>
+        translate('en', key, params),
+      getLanguageName: (lang: 'en' | 'es' | 'fr' | 'de' | 'it') =>
+        translateLanguageName('en', lang),
+    }),
+  };
+});
 
 const historyMocks = vi.hoisted(() => ({
   loadHistory: vi.fn<() => unknown[]>(() => []),
@@ -156,8 +175,6 @@ describe('useAppInput', () => {
       const { result } = renderHook(() => useAppInput());
       goToSumScreen();
       fireKey('', { downArrow: true });
-      // sum screen: go to sum, fill 10 / 0 on div screen
-      // switch to div: escape then navigate
       fireKey('', { escape: true });
       for (let i = 0; i < 3; i++) {
         fireKey('', { downArrow: true });
@@ -246,7 +263,7 @@ describe('useAppInput', () => {
       expect(result.current.state.error).toBeUndefined();
     });
 
-    it('should show an error after inserting an operator in the middle', () => {
+    it('should defer an invalid expression error until Enter', () => {
       const { result } = renderHook(() => useAppInput());
       goToExpressionScreen();
       typeExpression('10 / 2');
@@ -257,8 +274,12 @@ describe('useAppInput', () => {
 
       expect(result.current.state.expressionInput).toBe('1/0 / 2');
       expect(result.current.state.expressionCursor).toBe(2);
-      expect(result.current.state.error).toBeDefined();
+      expect(result.current.state.error).toBeUndefined();
       expect(result.current.state.result).toBeUndefined();
+
+      fireKey('', { return: true });
+      expect(result.current.state.error).toBeDefined();
+      expect(result.current.state.history).toEqual([]);
     });
 
     it('should delete the character before the cursor on backspace', () => {
@@ -519,7 +540,11 @@ describe('useAppInput', () => {
         expect(result.current.state.result).toBeUndefined();
         expect(result.current.state.error).toBeUndefined();
         expect(result.current.state.history).toEqual([
-          { kind: 'expression', expression: '3 + 5', result: 8 },
+          expect.objectContaining({
+            kind: 'expression',
+            expression: '3 + 5',
+            result: 8,
+          }),
         ]);
       });
 
@@ -531,7 +556,11 @@ describe('useAppInput', () => {
         pressEnter();
 
         expect(result.current.state.history).toEqual([
-          { kind: 'expression', expression: '3 + 5', result: 8 },
+          expect.objectContaining({
+            kind: 'expression',
+            expression: '3 + 5',
+            result: 8,
+          }),
         ]);
       });
 
@@ -545,17 +574,45 @@ describe('useAppInput', () => {
         expect(result.current.state.history).toEqual([]);
       });
 
-      it('should do nothing on an expression with an error', () => {
+      it('should show a division-by-zero error only on Enter and keep the expression', () => {
         const { result } = renderHook(() => useAppInput());
         goToExpressionScreen();
         typeExpression('1/0');
 
-        expect(result.current.state.error).toBeDefined();
+        expect(result.current.state.error).toBeUndefined();
 
         pressEnter();
 
         expect(result.current.state.screen).toBe('input-expression');
         expect(result.current.state.expressionInput).toBe('1/0');
+        expect(result.current.state.error).toBeDefined();
+        expect(result.current.state.history).toEqual([]);
+      });
+
+      it('should report an incomplete expression on Enter', () => {
+        const { result } = renderHook(() => useAppInput());
+        goToExpressionScreen();
+        typeExpression('3 +');
+
+        expect(result.current.state.error).toBeUndefined();
+
+        pressEnter();
+
+        expect(result.current.state.error).toBe('invalid-expression');
+        expect(result.current.state.history).toEqual([]);
+      });
+
+      it('should report an out-of-range expression on Enter', () => {
+        const { result } = renderHook(() => useAppInput());
+        goToExpressionScreen();
+        const big = `1${'0'.repeat(200)}`;
+        typeExpression(`${big}*${big}`);
+
+        expect(result.current.state.error).toBeUndefined();
+
+        pressEnter();
+
+        expect(result.current.state.error).toBe('out-of-range');
         expect(result.current.state.history).toEqual([]);
       });
 
@@ -599,7 +656,13 @@ describe('useAppInput', () => {
         expect(result.current.state.result).toBeUndefined();
         expect(result.current.state.error).toBeUndefined();
         expect(result.current.state.history).toEqual([
-          { kind: 'calculation', a: 3, b: 5, operation: 'sum', result: 8 },
+          expect.objectContaining({
+            kind: 'calculation',
+            a: 3,
+            b: 5,
+            operation: 'sum',
+            result: 8,
+          }),
         ]);
       });
 
@@ -616,8 +679,20 @@ describe('useAppInput', () => {
 
         expect(result.current.state.inputs).toEqual(['', '']);
         expect(result.current.state.history).toEqual([
-          { kind: 'calculation', a: 3, b: 5, operation: 'sum', result: 8 },
-          { kind: 'calculation', a: 1, b: 2, operation: 'sum', result: 3 },
+          expect.objectContaining({
+            kind: 'calculation',
+            a: 3,
+            b: 5,
+            operation: 'sum',
+            result: 8,
+          }),
+          expect.objectContaining({
+            kind: 'calculation',
+            a: 1,
+            b: 2,
+            operation: 'sum',
+            result: 3,
+          }),
         ]);
       });
 
@@ -664,11 +739,13 @@ describe('useAppInput', () => {
 
         expect(result.current.state.history).toHaveLength(MAX_HISTORY);
         const last = result.current.state.history;
-        expect(last[last.length - 1]).toEqual({
-          kind: 'expression',
-          expression: '6+6',
-          result: 12,
-        });
+        expect(last[last.length - 1]).toEqual(
+          expect.objectContaining({
+            kind: 'expression',
+            expression: '6+6',
+            result: 12,
+          })
+        );
       });
     });
 
@@ -700,7 +777,11 @@ describe('useAppInput', () => {
         expect(result.current.state.history).toHaveLength(1);
         expect(historyMocks.saveHistory).toHaveBeenCalledTimes(1);
         expect(historyMocks.saveHistory).toHaveBeenCalledWith([
-          { kind: 'expression', expression: '3 + 5', result: 8 },
+          expect.objectContaining({
+            kind: 'expression',
+            expression: '3 + 5',
+            result: 8,
+          }),
         ]);
       });
 
@@ -714,7 +795,13 @@ describe('useAppInput', () => {
         expect(result.current.state.history).toHaveLength(1);
         expect(historyMocks.saveHistory).toHaveBeenCalledTimes(1);
         expect(historyMocks.saveHistory).toHaveBeenCalledWith([
-          { kind: 'calculation', a: 5, b: 3, operation: 'sum', result: 8 },
+          expect.objectContaining({
+            kind: 'calculation',
+            a: 5,
+            b: 3,
+            operation: 'sum',
+            result: 8,
+          }),
         ]);
       });
 
@@ -727,6 +814,106 @@ describe('useAppInput', () => {
         expect(result.current.state.history).toEqual([]);
         expect(historyMocks.saveHistory).not.toHaveBeenCalled();
       });
+    });
+  });
+
+  describe('numeric validation', () => {
+    it('should reject a lone decimal point on Enter instead of calculating with zero', () => {
+      const { result } = renderHook(() => useAppInput());
+      goToSumScreen();
+
+      fireKey('.', {});
+      fireKey('', { downArrow: true });
+      fireKey('2', {});
+
+      expect(result.current.state.inputs[0]).toBe('.');
+      expect(result.current.state.result).toBeUndefined();
+      expect(result.current.state.error).toBeUndefined();
+
+      fireKey('', { return: true });
+
+      expect(result.current.state.error).toBe('invalid-number');
+      expect(result.current.state.result).toBeUndefined();
+      expect(result.current.state.history).toEqual([]);
+    });
+
+    it('should reject a lone minus sign on Enter', () => {
+      const { result } = renderHook(() => useAppInput());
+      goToSumScreen();
+
+      fireKey('-', {});
+      fireKey('', { downArrow: true });
+      fireKey('2', {});
+
+      expect(result.current.state.inputs[0]).toBe('-');
+      expect(result.current.state.result).toBeUndefined();
+      expect(result.current.state.error).toBeUndefined();
+
+      fireKey('', { return: true });
+
+      expect(result.current.state.error).toBe('invalid-number');
+      expect(result.current.state.result).toBeUndefined();
+      expect(result.current.state.history).toEqual([]);
+    });
+
+    it('should not flash an invalid-number error while typing a negative second operand', () => {
+      const { result } = renderHook(() => useAppInput());
+      goToSumScreen();
+      typeDigits('5');
+      fireKey('', { downArrow: true });
+
+      fireKey('-', {});
+      expect(result.current.state.error).toBeUndefined();
+
+      fireKey('3', {});
+      expect(result.current.state.error).toBeUndefined();
+      expect(result.current.state.result).toBe(2);
+    });
+
+    it('should not flash an invalid-number error while typing a decimal second operand', () => {
+      const { result } = renderHook(() => useAppInput());
+      goToSumScreen();
+      typeDigits('2');
+      fireKey('', { downArrow: true });
+
+      fireKey('.', {});
+      expect(result.current.state.error).toBeUndefined();
+
+      fireKey('5', {});
+      expect(result.current.state.error).toBeUndefined();
+      expect(result.current.state.result).toBe(2.5);
+    });
+
+    it('should accept a decimal without an integer part', () => {
+      const { result } = renderHook(() => useAppInput());
+      goToSumScreen();
+
+      fireKey('.', {});
+      fireKey('5', {});
+      fireKey('', { downArrow: true });
+      fireKey('2', {});
+
+      expect(result.current.state.result).toBe(2.5);
+      expect(result.current.state.error).toBeUndefined();
+    });
+
+    it('should report an out-of-range product and not persist it', () => {
+      historyMocks.saveHistory.mockClear();
+      const { result } = renderHook(() => useAppInput());
+      fireKey('', { downArrow: true });
+      fireKey('', { downArrow: true });
+      fireKey('', { return: true });
+
+      const big = `1${'0'.repeat(200)}`;
+      typeDigits(big);
+      fireKey('', { return: true });
+      typeDigits(big);
+
+      expect(result.current.state.error).toBe('out-of-range');
+      expect(result.current.state.result).toBeUndefined();
+
+      fireKey('', { return: true });
+      expect(historyMocks.saveHistory).not.toHaveBeenCalled();
     });
   });
 
@@ -752,10 +939,11 @@ describe('useAppInput', () => {
       expect(historyMocks.saveHistory).toHaveBeenCalledWith([]);
     });
 
-    it('should keep Exit as the last menu option and still exit', () => {
+    it('should keep Exit as the last menu option and exit through Ink unmount', () => {
       const exitSpy = vi
         .spyOn(process, 'exit')
         .mockImplementation((() => undefined) as never);
+      appMocks.exit.mockClear();
       const { result } = renderHook(() => useAppInput());
 
       for (let i = 0; i < 6; i++) {
@@ -765,7 +953,8 @@ describe('useAppInput', () => {
 
       fireKey('', { return: true });
 
-      expect(exitSpy).toHaveBeenCalledWith(0);
+      expect(appMocks.exit).toHaveBeenCalledTimes(1);
+      expect(exitSpy).not.toHaveBeenCalled();
       exitSpy.mockRestore();
     });
 
