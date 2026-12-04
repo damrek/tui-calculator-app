@@ -12,12 +12,17 @@ const clipboardMocks = vi.hoisted(() => ({
   copyToClipboard: vi.fn(),
 }));
 
+const appMocks = vi.hoisted(() => ({
+  exit: vi.fn(),
+}));
+
 vi.mock('ink', () => ({
   useInput: (
     handler: (input: string, key: Record<string, boolean>) => void
   ) => {
     handlerHolder.current = handler;
   },
+  useApp: () => ({ exit: appMocks.exit }),
 }));
 
 vi.mock('../../utils/clipboard', () => ({
@@ -752,10 +757,11 @@ describe('useAppInput', () => {
       expect(historyMocks.saveHistory).toHaveBeenCalledWith([]);
     });
 
-    it('should keep Exit as the last menu option and still exit', () => {
+    it('should keep Exit as the last menu option and exit through Ink unmount', () => {
       const exitSpy = vi
         .spyOn(process, 'exit')
         .mockImplementation((() => undefined) as never);
+      appMocks.exit.mockClear();
       const { result } = renderHook(() => useAppInput());
 
       for (let i = 0; i < 6; i++) {
@@ -765,7 +771,8 @@ describe('useAppInput', () => {
 
       fireKey('', { return: true });
 
-      expect(exitSpy).toHaveBeenCalledWith(0);
+      expect(appMocks.exit).toHaveBeenCalledTimes(1);
+      expect(exitSpy).not.toHaveBeenCalled();
       exitSpy.mockRestore();
     });
 

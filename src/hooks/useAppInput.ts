@@ -1,4 +1,4 @@
-import { useInput } from 'ink';
+import { useApp, useInput } from 'ink';
 import { useState, useCallback, useEffect } from 'react';
 import {
   calculate,
@@ -139,6 +139,7 @@ const calculateExpressionResult = (
 
 export const useAppInput = (options?: { inputEnabled?: boolean }) => {
   const isActive = options?.inputEnabled ?? true;
+  const { exit } = useApp();
   const [state, setState] = useState<AppState>({
     screen: 'menu',
     selectedIndex: 0,
@@ -254,7 +255,7 @@ export const useAppInput = (options?: { inputEnabled?: boolean }) => {
         } else if (state.selectedIndex === CLEAR_HISTORY_MENU_INDEX) {
           handleClearHistory();
         } else {
-          process.exit(0);
+          exit();
         }
       }
     } else if (isBinaryInputScreen(state.screen)) {
