@@ -57,7 +57,7 @@ export function loadHistory(): HistoryEntry[] {
       }
     }
   } catch {
-    // Ignore errors, return an empty history
+    // A corrupt or unreadable history starts empty.
   }
   return [];
 }
@@ -67,6 +67,6 @@ export function saveHistory(history: HistoryEntry[]): void {
     ensureConfigDir();
     writeJsonAtomic(HISTORY_FILE, history);
   } catch {
-    // Ignore write errors
+    // Best-effort persistence; a write failure must not end the session.
   }
 }

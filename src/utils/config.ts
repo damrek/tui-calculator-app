@@ -41,7 +41,7 @@ export function loadConfig(): Config {
       };
     }
   } catch {
-    // Ignore errors, return defaults
+    // A missing or corrupt config falls back to defaults.
   }
   return { language: defaultLanguage, theme: defaultTheme };
 }
@@ -51,7 +51,7 @@ export function saveConfig(config: Config): void {
     ensureConfigDir();
     writeJsonAtomic(CONFIG_FILE, config);
   } catch {
-    // Ignore write errors
+    // Best-effort persistence; a write failure must not end the session.
   }
 }
 

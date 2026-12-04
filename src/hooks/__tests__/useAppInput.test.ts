@@ -175,8 +175,6 @@ describe('useAppInput', () => {
       const { result } = renderHook(() => useAppInput());
       goToSumScreen();
       fireKey('', { downArrow: true });
-      // sum screen: go to sum, fill 10 / 0 on div screen
-      // switch to div: escape then navigate
       fireKey('', { escape: true });
       for (let i = 0; i < 3; i++) {
         fireKey('', { downArrow: true });
