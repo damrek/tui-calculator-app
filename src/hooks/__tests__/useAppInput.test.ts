@@ -252,7 +252,7 @@ describe('useAppInput', () => {
       expect(result.current.state.error).toBeUndefined();
     });
 
-    it('should show an error after inserting an operator in the middle', () => {
+    it('should defer an invalid expression error until Enter', () => {
       const { result } = renderHook(() => useAppInput());
       goToExpressionScreen();
       typeExpression('10 / 2');
@@ -263,8 +263,12 @@ describe('useAppInput', () => {
 
       expect(result.current.state.expressionInput).toBe('1/0 / 2');
       expect(result.current.state.expressionCursor).toBe(2);
-      expect(result.current.state.error).toBeDefined();
+      expect(result.current.state.error).toBeUndefined();
       expect(result.current.state.result).toBeUndefined();
+
+      fireKey('', { return: true });
+      expect(result.current.state.error).toBeDefined();
+      expect(result.current.state.history).toEqual([]);
     });
 
     it('should delete the character before the cursor on backspace', () => {
@@ -551,17 +555,47 @@ describe('useAppInput', () => {
         expect(result.current.state.history).toEqual([]);
       });
 
-      it('should do nothing on an expression with an error', () => {
+      it('should show a division-by-zero error only on Enter and keep the expression', () => {
         const { result } = renderHook(() => useAppInput());
         goToExpressionScreen();
         typeExpression('1/0');
 
-        expect(result.current.state.error).toBeDefined();
+        expect(result.current.state.error).toBeUndefined();
 
         pressEnter();
 
         expect(result.current.state.screen).toBe('input-expression');
         expect(result.current.state.expressionInput).toBe('1/0');
+        expect(result.current.state.error).toBeDefined();
+        expect(result.current.state.history).toEqual([]);
+      });
+
+      it('should report an incomplete expression on Enter', () => {
+        setLanguage('en');
+        const { result } = renderHook(() => useAppInput());
+        goToExpressionScreen();
+        typeExpression('3 +');
+
+        expect(result.current.state.error).toBeUndefined();
+
+        pressEnter();
+
+        expect(result.current.state.error).toBe('Error: invalid expression');
+        expect(result.current.state.history).toEqual([]);
+      });
+
+      it('should report an out-of-range expression on Enter', () => {
+        setLanguage('en');
+        const { result } = renderHook(() => useAppInput());
+        goToExpressionScreen();
+        const big = `1${'0'.repeat(200)}`;
+        typeExpression(`${big}*${big}`);
+
+        expect(result.current.state.error).toBeUndefined();
+
+        pressEnter();
+
+        expect(result.current.state.error).toBe('Error: out of range');
         expect(result.current.state.history).toEqual([]);
       });
 

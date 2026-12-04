@@ -151,6 +151,17 @@ const calculateExpressionResult = (
   return { result: output.result, error: undefined };
 };
 
+// Live preview: show a result only for a fully valid expression. Errors are
+// reported on Enter instead of flashing red on every incomplete keystroke.
+const calculateExpressionPreview = (
+  expression: string
+): Pick<AppState, 'result' | 'error'> => {
+  const outcome = calculateExpressionResult(expression);
+  return outcome.error === undefined
+    ? outcome
+    : { result: undefined, error: undefined };
+};
+
 export const useAppInput = (options?: { inputEnabled?: boolean }) => {
   const isActive = options?.inputEnabled ?? true;
   const { exit } = useApp();
@@ -373,10 +384,15 @@ export const useAppInput = (options?: { inputEnabled?: boolean }) => {
       }
       if (key.return) {
         const expression = state.expressionInput.trim();
-        if (expression === '' || state.result === undefined || state.error) {
+        if (expression === '') {
           return;
         }
-        const result = state.result;
+        const outcome = calculateExpressionResult(expression);
+        if (outcome.error !== undefined || outcome.result === undefined) {
+          setState((s: AppState) => ({ ...s, ...outcome }));
+          return;
+        }
+        const result = outcome.result;
         const entry: HistoryEntry = {
           kind: 'expression',
           expression,
@@ -388,7 +404,7 @@ export const useAppInput = (options?: { inputEnabled?: boolean }) => {
           ...s,
           expressionInput: '',
           expressionCursor: 0,
-          ...calculateExpressionResult(''),
+          ...calculateExpressionPreview(''),
           history: nextHistory,
         }));
         return;
@@ -400,7 +416,7 @@ export const useAppInput = (options?: { inputEnabled?: boolean }) => {
             ...s,
             expressionInput: edit.text,
             expressionCursor: edit.cursor,
-            ...calculateExpressionResult(edit.text),
+            ...calculateExpressionPreview(edit.text),
           };
         });
         return;
@@ -415,7 +431,7 @@ export const useAppInput = (options?: { inputEnabled?: boolean }) => {
           ...s,
           expressionInput: edit.text,
           expressionCursor: edit.cursor,
-          ...calculateExpressionResult(edit.text),
+          ...calculateExpressionPreview(edit.text),
         };
       });
     }
