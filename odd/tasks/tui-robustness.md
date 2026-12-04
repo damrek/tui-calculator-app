@@ -20,6 +20,10 @@ Selected scope: "Bugs + robustez" — clean exit, finite results, numeric valida
 **S5 — Delivery (verbatim user selection)**
 "Commits por mejora" — one conventional commit per task; no push, PR or merge.
 
+**S6 — Dependency advisories and i18n refactor (verbatim user request)**
+"que ocurre co nlos avisos de dependencias?, el refactor del estado global de i18n también quiero aplicarlo"
+Authorized: refactor the i18n global state. The advisory question is read-only; no dependency upgrade is authorized yet.
+
 Verbatim strings from the existing code and locale files that must be preserved:
 - "Error: division by zero"
 - "Error: invalid expression"
@@ -38,6 +42,7 @@ Verbatim strings from the existing code and locale files that must be preserved:
 - T6 — S1: Single shared menu definition used by `App.tsx` and `useAppInput.ts`. Route: inline. Commit: `6ddc107`. RED: import of `../menu` failed. GREEN: 225/225 tests, lint, build.
 - T7 — S1: Atomic config/history writes via temp file plus rename. Route: inline. Commit: `bde350a`. RED: missing `../atomicWrite` module and old direct-path assertions. GREEN: 227/227 tests, lint, build.
 - T8 — S1,S4: Add `App.test.tsx`, run differential verification of touched paths, full suite, lint and build. Route: inline. Commit: `fd007ea`. GREEN: 235/235 tests across 17 files, lint, build. No RED applies: this task adds coverage and fixes test discovery rather than changing behavior.
+- T9 — S6: Replace the mutable i18n module global with a React context plus a pure `translate(language, key, params)`; update all consumers, entry point and tests. Route: inline. Commit: `2c73963`. RED: import of `../I18nContext` failed. GREEN: 236/236 tests in 18 files, lint, build.
 
 ## Log
 
@@ -72,3 +77,11 @@ Verbatim strings from the existing code and locale files that must be preserved:
 **L15** — Differential verification against base `d61a438` in `/tmp/opencode/tui-diff-*` compared `calculate`, `parseInput`, `evaluateExpression`, `isValidExpressionInput`, `insertAt` and `deleteBefore` over a matrix of inputs. Exactly 3 differences, all intended: `1<2` and `f(x)=x` now return `Error: invalid expression` (parser hardening), and an overflowing product returns `Error: out of range` instead of `Error: division by zero`. Scratch directory removed afterward. Final: 235/235 tests in 17 files, lint and build pass. Commit `fd007ea`.
 
 **L16** — Feature complete: all eight tasks committed; no push, PR or merge. Follow-up outside scope: `npm install` reported 23 dependency advisories (3 critical).
+
+**L17** — User asked what happens with the dependency advisories and explicitly authorized the i18n global-state refactor. Read-only `npm audit --json`: 23 advisories (1 low, 3 moderate, 16 high, 3 critical). Direct: `expr-eval` critical with no fix available (all versions <=2.0.2 affected), `@typescript-eslint/eslint-plugin` and `parser` high (fix requires major 8.x), `happy-dom` high and `vitest` moderate (fixable). Critical transitive `cross-spawn` comes from `clipboardy` and `eslint`; `shell-quote` comes from `react-devtools-core`. Both `clipboardy` and `react-devtools-core` are production dependencies. No dependency change is authorized.
+
+**L18** — Refactor design: `src/locales/index.ts` becomes pure (`translate`, `translateLanguageName` taking an explicit `Language`); new `I18nProvider`/`useI18n` in `src/locales/I18nContext.tsx` owns language state and persistence; `useLanguage` consumes it instead of mutating a module global; module-level calculation helpers receive a `Translate` function as an extra first argument; `index.tsx` wraps `App` in the provider.
+
+**L19** — T9 complete. Removed `t`, `setLanguage`, `getLanguage` and `getLanguageName` globals. All components and hooks now read `t` from `useI18n()`; `I18nProvider` reads config once in a pure initializer and persists on change. Tests rewrote the locales suite around pure `translate`, mocked the context where needed, and added `I18nContext.test.tsx` proving two providers stay isolated. AGENTS.md and README updated; `App.test.tsx` was repaired after an over-broad replaceAll briefly corrupted `it(`/`expect(`/`import(` calls.
+
+**L20** — T9 verification: 236/236 tests in 18 files, lint and build pass. TUI smoke test rendered the Spanish menu from the real `~/.calculator/config.json`. Differential check of pure i18n against base `d61a438`: 44 keys × 5 languages, 0 translation differences. Scratch directory removed. Commit `2c73963`.
