@@ -7,21 +7,7 @@ import { LanguageSelector } from './components/LanguageSelector';
 import { ThemeSelector } from './components/ThemeSelector';
 import { t } from './locales';
 import { getOperationSymbol } from './utils/calculator';
-
-interface MenuItem {
-  labelKey: string;
-  danger?: boolean;
-}
-
-const MENU_ITEMS: MenuItem[] = [
-  { labelKey: 'menu.sum' },
-  { labelKey: 'menu.sub' },
-  { labelKey: 'menu.mul' },
-  { labelKey: 'menu.div' },
-  { labelKey: 'menu.expression' },
-  { labelKey: 'menu.clearHistory' },
-  { labelKey: 'menu.exit', danger: true },
-];
+import { MENU_ITEMS } from './utils/menu';
 
 const App: React.FC = () => {
   const language = useLanguage({ enableHotkey: false });

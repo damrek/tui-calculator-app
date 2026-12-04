@@ -20,6 +20,7 @@ import { splitKeystrokes } from '../utils/keystrokes';
 import { loadHistory, saveHistory, appendHistory } from '../utils/history';
 import type { HistoryEntry } from '../utils/history';
 import { t } from '../locales';
+import { MENU_ITEMS, MENU_OPTIONS } from '../utils/menu';
 
 export { appendHistory, MAX_HISTORY } from '../utils/history';
 export type { HistoryEntry } from '../utils/history';
@@ -49,17 +50,12 @@ export interface AppState {
 
 const FEEDBACK_TIMEOUT = 1500;
 
-const OPERATIONS: readonly Operation[] = ['sum', 'sub', 'mul', 'div'];
 const BINARY_SCREENS: Record<Operation, Screen> = {
   sum: 'input-sum',
   sub: 'input-sub',
   mul: 'input-mul',
   div: 'input-div',
 };
-const EXPRESSION_MENU_INDEX = OPERATIONS.length;
-const CLEAR_HISTORY_MENU_INDEX = EXPRESSION_MENU_INDEX + 1;
-// 4 binary operations + expression + clear history + exit
-const MENU_OPTIONS = CLEAR_HISTORY_MENU_INDEX + 2;
 const BINARY_INPUT_CHARS = /^[0-9.-]$/;
 
 export const isValidInput = (current: string, newChar: string): boolean => {
@@ -272,15 +268,25 @@ export const useAppInput = (options?: { inputEnabled?: boolean }) => {
           selectedIndex: (s.selectedIndex + 1) % MENU_OPTIONS,
         }));
       } else if (key.return) {
-        if (state.selectedIndex < OPERATIONS.length) {
-          const operation = OPERATIONS[state.selectedIndex];
-          goToScreen(BINARY_SCREENS[operation], operation);
-        } else if (state.selectedIndex === EXPRESSION_MENU_INDEX) {
-          goToScreen('input-expression', null);
-        } else if (state.selectedIndex === CLEAR_HISTORY_MENU_INDEX) {
-          handleClearHistory();
-        } else {
-          exit();
+        const item = MENU_ITEMS[state.selectedIndex];
+        if (item === undefined) {
+          return;
+        }
+        switch (item.kind) {
+          case 'operation':
+            if (item.operation !== undefined) {
+              goToScreen(BINARY_SCREENS[item.operation], item.operation);
+            }
+            break;
+          case 'expression':
+            goToScreen('input-expression', null);
+            break;
+          case 'clearHistory':
+            handleClearHistory();
+            break;
+          case 'exit':
+            exit();
+            break;
         }
       }
     } else if (isBinaryInputScreen(state.screen)) {
