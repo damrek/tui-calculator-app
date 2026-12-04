@@ -13,6 +13,7 @@ import {
   isValidExpressionInput,
   insertAt,
   deleteBefore,
+  ERROR_OUT_OF_RANGE,
 } from '../utils/expression';
 import { copyToClipboard } from '../utils/clipboard';
 import { splitKeystrokes } from '../utils/keystrokes';
@@ -141,6 +142,9 @@ const calculateExpressionResult = (
   if ('error' in output) {
     if (output.error === DIVISION_BY_ZERO_ERROR) {
       return { result: undefined, error: t('input.errorDivZero') };
+    }
+    if (output.error === ERROR_OUT_OF_RANGE) {
+      return { result: undefined, error: t('input.errorOutOfRange') };
     }
     return { result: undefined, error: t('input.errorInvalidExpression') };
   }

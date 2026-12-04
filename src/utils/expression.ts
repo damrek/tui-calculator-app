@@ -3,6 +3,20 @@ import { CalculateOutput, DIVISION_BY_ZERO_ERROR } from './calculator';
 
 const parser = new Parser();
 
+export const ERROR_INVALID_EXPRESSION = 'Error: invalid expression';
+export const ERROR_OUT_OF_RANGE = 'Error: out of range';
+
+// expr-eval returns Infinity for a zero divisor; throwing here keeps that case
+// distinct from an overflow, which is also a non-finite result.
+type BinaryOperators = { '/': (a: number, b: number) => number };
+const operators = parser as unknown as { binaryOps: BinaryOperators };
+operators.binaryOps['/'] = (a: number, b: number): number => {
+  if (b === 0) {
+    throw new Error(DIVISION_BY_ZERO_ERROR);
+  }
+  return a / b;
+};
+
 const EXPRESSION_CHARS = /^[0-9+\-*/(). ]$/;
 
 export interface TextEdit {
@@ -61,10 +75,13 @@ export const evaluateExpression = (input: string): CalculateOutput => {
   try {
     const output = parser.parse(trimmed).evaluate();
     if (typeof output !== 'number' || !Number.isFinite(output)) {
-      return { error: DIVISION_BY_ZERO_ERROR };
+      return { error: ERROR_OUT_OF_RANGE };
     }
     return { result: output };
-  } catch {
-    return { error: 'Error: invalid expression' };
+  } catch (error) {
+    if (error instanceof Error && error.message === DIVISION_BY_ZERO_ERROR) {
+      return { error: DIVISION_BY_ZERO_ERROR };
+    }
+    return { error: ERROR_INVALID_EXPRESSION };
   }
 };
