@@ -438,4 +438,38 @@ describe('loadHistory identity normalization', () => {
     const newId = appended[appended.length - 1].id as number;
     expect(newId).toBeGreaterThan(8);
   });
+
+  it('should not mint a duplicate id when a file mixes persisted ids and legacy entries', async () => {
+    // Fresh module registry: the id counter starts at 1, exactly like an
+    // app session loading a hand-edited mixed file on start.
+    vi.resetModules();
+    const { loadHistory: loadHistoryFresh } = await import('../history');
+    fsMocks.existsSync.mockReturnValue(true);
+    fsMocks.readFileSync.mockReturnValue(
+      JSON.stringify([
+        { ...makeCalculation(1, 2, 'sum', 3), id: 1 },
+        makeExpression('9*9', 81),
+      ])
+    );
+
+    const loaded = loadHistoryFresh();
+
+    expect(new Set(loaded.map((entry) => entry.id)).size).toBe(loaded.length);
+  });
+
+  it('should not mint a duplicate id in the reverse mixed ordering either', async () => {
+    vi.resetModules();
+    const { loadHistory: loadHistoryFresh } = await import('../history');
+    fsMocks.existsSync.mockReturnValue(true);
+    fsMocks.readFileSync.mockReturnValue(
+      JSON.stringify([
+        makeExpression('9*9', 81),
+        { ...makeCalculation(1, 2, 'sum', 3), id: 1 },
+      ])
+    );
+
+    const loaded = loadHistoryFresh();
+
+    expect(new Set(loaded.map((entry) => entry.id)).size).toBe(loaded.length);
+  });
 });

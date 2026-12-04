@@ -84,12 +84,11 @@ export function loadHistory(): HistoryEntry[] {
     if (existsSync(HISTORY_FILE)) {
       const parsed: unknown = JSON.parse(readFileSync(HISTORY_FILE, 'utf-8'));
       if (Array.isArray(parsed)) {
-        const stamped = parsed
-          .filter(isHistoryEntry)
-          .slice(-MAX_HISTORY)
-          .map(stampId);
-        reseedCounter(stamped);
-        return stamped;
+        const valid = parsed.filter(isHistoryEntry).slice(-MAX_HISTORY);
+        // Reseed past the highest persisted id BEFORE stamping legacy
+        // entries, so a mixed file can never yield duplicate ids.
+        reseedCounter(valid);
+        return valid.map(stampId);
       }
     }
   } catch {
