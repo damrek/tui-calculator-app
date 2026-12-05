@@ -83,16 +83,20 @@ Tests use [Vitest](https://vitest.dev) with happy-dom and live in the `__tests__
 
 ```
 src/
-├── App.tsx                   # Main application component (rendering only)
-├── index.tsx                 # Entry point (renders App)
+├── App.tsx                   # Rendering only; owns Ctrl+L/Ctrl+T; localizes errors
+├── index.tsx                 # Entry point (renders App, handles SIGINT/SIGTERM)
+├── __tests__/
+│   └── App.test.tsx          # App integration test
 ├── components/
 │   ├── LanguageSelector.tsx  # Language selector modal overlay
 │   ├── ThemeSelector.tsx     # Theme selector modal overlay
 │   └── __tests__/            # Component tests
 ├── hooks/
-│   ├── useAppInput.ts        # App state, input handling, history
-│   ├── useLanguage.ts        # Language state, Ctrl+L handler, selector logic
-│   ├── useTheme.ts           # Theme state, Ctrl+T handler, selector logic
+│   ├── useAppInput.ts        # Input mapping, clipboard, timers, history save
+│   ├── appReducer.ts         # Pure reducer: screens, input, error codes
+│   ├── useLanguage.ts        # Language state; adapter over useSelectorList
+│   ├── useTheme.ts           # Theme state; adapter over useSelectorList
+│   ├── useSelectorList.ts    # Shared selector overlay behavior
 │   └── __tests__/            # Hook tests
 ├── locales/
 │   ├── I18nContext.tsx       # I18nProvider and useI18n() hook
@@ -108,16 +112,17 @@ src/
     ├── expression.ts         # Expression evaluation (expr-eval) and input validation
     ├── themes.ts             # Theme names and color palettes
     ├── config.ts             # Config read/write (~/.calculator/config.json)
-    ├── history.ts            # History entries, FIFO append, and persistence (~/.calculator/history.json)
-    ├── clipboard.ts          # Clipboard wrapper (clipboardy)
+    ├── history.ts            # Stable-id history entries, FIFO append, persistence
+    ├── menu.ts               # MENU_ITEMS: single source of truth for the menu
+    ├── atomicWrite.ts        # Atomic JSON writes and temp-file cleanup
+    ├── clipboard.ts          # Clipboard wrapper (clipboardy, never throws)
     ├── keystrokes.ts         # Splits batched stdin chunks into single keystrokes
-    └── __tests__/            # Logic tests (calculator, expression, validation,
-                              # history, config, clipboard, keystrokes, themes)
+    └── __tests__/            # Logic tests
 ```
 
 ## Development
 
-Code style, React/Ink patterns, testing conventions, and commit guidelines live in [AGENTS.md](AGENTS.md). The project uses Husky with lint-staged, so every commit runs ESLint and Prettier on staged files automatically.
+The root [AGENTS.md](AGENTS.md) is a short index. Detailed guides live in [`docs/agents/`](docs/agents/): architecture, TypeScript style, React/Ink patterns, i18n & theming, error handling, testing, git workflow, and distribution. The project uses Husky with lint-staged, so every commit runs ESLint and Prettier on staged files automatically.
 
 ## Distribution (Bun)
 
