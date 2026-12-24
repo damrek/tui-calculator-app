@@ -77,7 +77,7 @@ npm run dev   # runs the app directly from source — no build needed
 | `npm run test:coverage` | Run tests with a coverage report |
 | `npm run dist` | Build and compile standalone binaries for Linux, Windows, and macOS |
 
-Tests use [Vitest](https://vitest.dev) with happy-dom and live in the `__tests__/` directories next to the code they cover (`src/utils/`, `src/hooks/`, `src/components/`, `src/locales/`).
+Tests use [Vitest](https://vitest.dev) with happy-dom and live in the `__tests__/` directories next to the code they cover (`src/utils/`, `src/hooks/`, `src/components/`, `src/locales/`). Mutation testing is configured with [Stryker](https://stryker-mutator.io/) (`stryker.conf.json`) and reports are written to `reports/mutation/`; it is a development aid and not part of the CI test command.
 
 ## Project Structure
 
