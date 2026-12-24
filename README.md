@@ -139,5 +139,7 @@ Binaries are created in `dist/`: `calculator-linux`, `calculator.exe`, and `calc
 
 ## Dependencies
 
-- **Production**: clipboardy, expr-eval, ink, react
+- **Production**: clipboardy, expr-eval, ink, react, react-devtools-core
 - **Dev**: typescript, tsx, eslint, prettier, vitest, happy-dom, @testing-library/react, husky, lint-staged
+
+> **Note**: `react-devtools-core` is dev-only at runtime (Ink loads it only when `DEV=true`), but it must remain a production dependency because `bun build --compile` statically traces ink's devtools import chain and fails without it resolvable. Removing it breaks standalone binary builds (`npm run dist` / `build:linux|win|mac`).
