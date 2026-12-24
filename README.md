@@ -77,7 +77,7 @@ npm run dev   # runs the app directly from source — no build needed
 | `npm run test:coverage` | Run tests with a coverage report |
 | `npm run dist` | Build and compile standalone binaries for Linux, Windows, and macOS |
 
-Tests use [Vitest](https://vitest.dev) with happy-dom and live in the `__tests__/` directories next to the code they cover (`src/utils/`, `src/hooks/`, `src/components/`, `src/locales/`).
+Tests use [Vitest](https://vitest.dev) with happy-dom and live in the `__tests__/` directories next to the code they cover (`src/utils/`, `src/hooks/`, `src/components/`, `src/locales/`). Mutation testing is configured with [Stryker](https://stryker-mutator.io/) (`stryker.conf.json`) and reports are written to `reports/mutation/`; it is a development aid and not part of the CI test command.
 
 ## Project Structure
 
@@ -139,5 +139,7 @@ Binaries are created in `dist/`: `calculator-linux`, `calculator.exe`, and `calc
 
 ## Dependencies
 
-- **Production**: ink, react, react-dom, react-devtools-core, expr-eval, clipboardy
+- **Production**: clipboardy, expr-eval, ink, react, react-devtools-core
 - **Dev**: typescript, tsx, eslint, prettier, vitest, happy-dom, @testing-library/react, husky, lint-staged
+
+> **Note**: `react-devtools-core` is dev-only at runtime (Ink loads it only when `DEV=true`), but it must remain a production dependency because `bun build --compile` statically traces ink's devtools import chain and fails without it resolvable. Removing it breaks standalone binary builds (`npm run dist` / `build:linux|win|mac`).

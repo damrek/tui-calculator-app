@@ -17,14 +17,14 @@ describe('pure translations', () => {
 
   it('should interpolate parameters', () => {
     expect(
-      translate('en', 'input.result', { a: '2', op: '+', b: '3', result: '5' })
-    ).toBe('2 + 3 = 5');
+      translate('en', 'languageSelector.current', { lang: 'English' })
+    ).toBe('Current: English');
   });
 
   it('should replace repeated parameter occurrences', () => {
     expect(
-      translate('en', 'input.result', { a: '2', op: '+', b: '2', result: '4' })
-    ).toBe('2 + 2 = 4');
+      translate('en', 'languageSelector.current', { lang: 'Español' })
+    ).toBe('Current: Español');
   });
 
   it('should translate the same key differently by explicit language', () => {
