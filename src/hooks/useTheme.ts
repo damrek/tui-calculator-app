@@ -13,10 +13,7 @@ export interface UseThemeReturn {
   colors: ThemeColors;
   showSelector: boolean;
   selectorIndex: number;
-  setSelectorIndex: (index: number) => void;
   openSelector: () => void;
-  onSelectTheme: () => void;
-  onCancelSelector: () => void;
 }
 
 export function useTheme(options?: UseThemeOptions): UseThemeReturn {
@@ -40,9 +37,6 @@ export function useTheme(options?: UseThemeOptions): UseThemeReturn {
     colors: getThemeColors(theme),
     showSelector: selector.showSelector,
     selectorIndex: selector.selectorIndex,
-    setSelectorIndex: selector.setSelectorIndex,
     openSelector: selector.openSelector,
-    onSelectTheme: selector.confirmSelector,
-    onCancelSelector: selector.closeSelector,
   };
 }

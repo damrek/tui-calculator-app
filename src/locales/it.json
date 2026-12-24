@@ -23,7 +23,6 @@
     "expressionTitle": "ESPRESSIONE LIBERA",
     "expressionLabel": "Espressione",
     "expressionHelp": "Digita un'espressione matematica (es. 3 + 5 * 2), ←/→ per spostare il cursore, Invio per aggiungere, Esc per tornare",
-    "result": "{a} {op} {b} = {result}",
     "historyLabel": "Cronologia:",
     "errorDivZero": "Errore: divisione per zero",
     "errorInvalidExpression": "Errore: espressione non valida",

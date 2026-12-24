@@ -12,10 +12,7 @@ export interface UseLanguageReturn {
   language: Language;
   showSelector: boolean;
   selectorIndex: number;
-  setSelectorIndex: (index: number) => void;
   openSelector: () => void;
-  onSelectLanguage: () => void;
-  onCancelSelector: () => void;
 }
 
 export function useLanguage(options?: UseLanguageOptions): UseLanguageReturn {
@@ -40,9 +37,6 @@ export function useLanguage(options?: UseLanguageOptions): UseLanguageReturn {
     language,
     showSelector: selector.showSelector,
     selectorIndex: selector.selectorIndex,
-    setSelectorIndex: selector.setSelectorIndex,
     openSelector: selector.openSelector,
-    onSelectLanguage: selector.confirmSelector,
-    onCancelSelector: selector.closeSelector,
   };
 }

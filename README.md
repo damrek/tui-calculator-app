@@ -139,5 +139,5 @@ Binaries are created in `dist/`: `calculator-linux`, `calculator.exe`, and `calc
 
 ## Dependencies
 
-- **Production**: ink, react, react-dom, react-devtools-core, expr-eval, clipboardy
+- **Production**: clipboardy, expr-eval, ink, react
 - **Dev**: typescript, tsx, eslint, prettier, vitest, happy-dom, @testing-library/react, husky, lint-staged

@@ -23,7 +23,6 @@
     "expressionTitle": "FREIER AUSDRUCK",
     "expressionLabel": "Ausdruck",
     "expressionHelp": "Mathematischen Ausdruck eingeben (z. B. 3 + 5 * 2), ←/→ zum Bewegen des Cursors, Enter zum Hinzufügen, Esc zum Zurück",
-    "result": "{a} {op} {b} = {result}",
     "historyLabel": "Verlauf:",
     "errorDivZero": "Fehler: Division durch null",
     "errorInvalidExpression": "Fehler: ungültiger Ausdruck",

@@ -58,20 +58,14 @@ describe('App', () => {
       language: 'en',
       showSelector: false,
       selectorIndex: 0,
-      setSelectorIndex: vi.fn(),
       openSelector: vi.fn(),
-      onSelectLanguage: vi.fn(),
-      onCancelSelector: vi.fn(),
     });
     vi.mocked(useTheme).mockReturnValue({
       theme: 'ocean',
       colors: getThemeColors('ocean'),
       showSelector: false,
       selectorIndex: 0,
-      setSelectorIndex: vi.fn(),
       openSelector: vi.fn(),
-      onSelectTheme: vi.fn(),
-      onCancelSelector: vi.fn(),
     });
   });
 
