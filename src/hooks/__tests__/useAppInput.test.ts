@@ -1023,4 +1023,62 @@ describe('useAppInput', () => {
       expect(result.current.state.error).toBeUndefined();
     });
   });
+
+  describe('copy feedback dismissal timer', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('should dismiss copy feedback after the timeout', async () => {
+      const { result } = renderHook(() => useAppInput());
+      goToSumScreen();
+      fillBinaryInput('5', '3');
+
+      await act(async () => {
+        fireCtrlY();
+      });
+
+      expect(result.current.state.copyFeedback).toBe('copied');
+
+      act(() => {
+        vi.advanceTimersByTime(1500);
+      });
+
+      expect(result.current.state.copyFeedback).toBeNull();
+    });
+  });
+
+  describe('history cleared dismissal timer', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('should dismiss the history-cleared flag after the timeout', () => {
+      historyMocks.loadHistory.mockReturnValue([
+        { kind: 'expression', expression: '2 + 2', result: 4 },
+      ]);
+      const { result } = renderHook(() => useAppInput());
+
+      for (let i = 0; i < 5; i++) {
+        fireKey('', { downArrow: true });
+      }
+      fireKey('', { return: true });
+
+      expect(result.current.state.historyCleared).toBe(true);
+
+      act(() => {
+        vi.advanceTimersByTime(1500);
+      });
+
+      expect(result.current.state.historyCleared).toBe(false);
+    });
+  });
 });

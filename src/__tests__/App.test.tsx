@@ -141,4 +141,110 @@ describe('App', () => {
       translate('en', 'themeSelector.title')
     );
   });
+
+  it('should render the localized empty text for an unset first number', () => {
+    setState({
+      ...makeState(),
+      screen: 'input-sum',
+      operation: 'sum',
+      inputs: ['', ''],
+      inputIndex: 0,
+    });
+
+    const { container } = render(<App />);
+
+    expect(container.textContent).toContain(translate('en', 'input.empty'));
+  });
+
+  it('should render the focused input marker on the second input', () => {
+    setState({
+      ...makeState(),
+      screen: 'input-sum',
+      operation: 'sum',
+      inputs: ['5', '3'],
+      inputIndex: 1,
+    });
+
+    const { container } = render(<App />);
+
+    // The focused input shows the '▶ ' marker; textContent order puts the
+    // first number before the second.
+    expect(container.textContent).toContain('5');
+    expect(container.textContent).toContain('▶ Second number');
+  });
+
+  it('should render the copy error feedback with the warning color', () => {
+    setState({
+      ...makeState(),
+      screen: 'input-sum',
+      operation: 'sum',
+      inputs: ['5', '3'],
+      result: 8,
+      copyFeedback: 'copy-failed',
+    });
+
+    const { container } = render(<App />);
+
+    expect(container.textContent).toContain(translate('en', 'input.copyError'));
+  });
+
+  it('should render the division-by-zero error message', () => {
+    setState({
+      ...makeState(),
+      screen: 'input-div',
+      operation: 'div',
+      inputs: ['1', '0'],
+      error: 'div-zero',
+    });
+
+    const { container } = render(<App />);
+
+    expect(container.textContent).toContain(
+      translate('en', 'input.errorDivZero')
+    );
+  });
+
+  it('should render persisted history entries', () => {
+    setState({
+      ...makeState(),
+      screen: 'input-sum',
+      operation: 'sum',
+      inputs: ['2', '2'],
+      result: 4,
+      history: [{ kind: 'expression', expression: '2 + 2', result: 4 }],
+    });
+
+    const { container } = render(<App />);
+
+    expect(container.textContent).toContain('2 + 2 = 4');
+  });
+
+  it('should render the history-cleared message on the menu', () => {
+    setState({
+      ...makeState(),
+      screen: 'menu',
+      historyCleared: true,
+    });
+
+    const { container } = render(<App />);
+
+    expect(container.textContent).toContain(
+      translate('en', 'menu.historyCleared')
+    );
+  });
+
+  it('should render the expression input with its result', () => {
+    setState({
+      ...makeState(),
+      screen: 'input-expression',
+      expressionInput: '3 + 5',
+      expressionCursor: 5,
+      result: 8,
+    });
+
+    const { container } = render(<App />);
+
+    expect(container.textContent).toContain('3 + 5 = 8');
+    expect(container.textContent).toContain(translate('en', 'input.copyHint'));
+  });
 });

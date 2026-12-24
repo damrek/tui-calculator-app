@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
   appReducer,
+  calculateResult,
+  calculateExpressionPreview,
+  calculateExpressionResult,
   createInitialState,
   type AppAction,
   type AppState,
@@ -571,5 +574,166 @@ describe('copy feedback', () => {
     expect(appReducer(dismissed, { type: 'dismiss-history-cleared' })).toBe(
       dismissed
     );
+  });
+});
+
+describe('calculateResult', () => {
+  it('returns no result and no error when there is no operation', () => {
+    expect(calculateResult(['3', '5'], null)).toEqual({
+      result: undefined,
+      error: undefined,
+    });
+  });
+
+  it('returns no result and no error when the first input is empty', () => {
+    expect(calculateResult(['', '5'], 'sum')).toEqual({
+      result: undefined,
+      error: undefined,
+    });
+  });
+
+  it('returns no result and no error when the second input is empty', () => {
+    expect(calculateResult(['3', ''], 'sum')).toEqual({
+      result: undefined,
+      error: undefined,
+    });
+  });
+
+  it('returns no result and no error for an incomplete literal like "."', () => {
+    expect(calculateResult(['.', '5'], 'sum')).toEqual({
+      result: undefined,
+      error: undefined,
+    });
+  });
+
+  it('returns out-of-range when both parsed values are non-finite', () => {
+    const big = '1' + '0'.repeat(400);
+    expect(calculateResult([big, big], 'mul')).toEqual({
+      result: undefined,
+      error: 'out-of-range',
+    });
+  });
+
+  it('returns div-zero for division by zero', () => {
+    expect(calculateResult(['1', '0'], 'div')).toEqual({
+      result: undefined,
+      error: 'div-zero',
+    });
+  });
+
+  it('returns out-of-range for an overflowing result', () => {
+    const big = `1${'0'.repeat(200)}`;
+    expect(calculateResult([big, big], 'mul')).toEqual({
+      result: undefined,
+      error: 'out-of-range',
+    });
+  });
+
+  it('returns the result for a valid calculation', () => {
+    expect(calculateResult(['3', '5'], 'sum')).toEqual({
+      result: 8,
+      error: undefined,
+    });
+  });
+});
+
+describe('calculateExpressionResult', () => {
+  it('returns no result and no error for a blank expression', () => {
+    expect(calculateExpressionResult('   ')).toEqual({
+      result: undefined,
+      error: undefined,
+    });
+  });
+
+  it('returns div-zero for division by zero', () => {
+    expect(calculateExpressionResult('1/0')).toEqual({
+      result: undefined,
+      error: 'div-zero',
+    });
+  });
+
+  it('returns out-of-range for an overflowing expression', () => {
+    const big = `1${'0'.repeat(200)}`;
+    expect(calculateExpressionResult(`${big}*${big}`)).toEqual({
+      result: undefined,
+      error: 'out-of-range',
+    });
+  });
+
+  it('returns invalid-expression for an incomplete expression', () => {
+    expect(calculateExpressionResult('3 +')).toEqual({
+      result: undefined,
+      error: 'invalid-expression',
+    });
+  });
+
+  it('returns the result for a valid expression', () => {
+    expect(calculateExpressionResult('3 + 5')).toEqual({
+      result: 8,
+      error: undefined,
+    });
+  });
+});
+
+describe('calculateExpressionPreview', () => {
+  it('suppresses the error for an invalid expression', () => {
+    expect(calculateExpressionResult('3 +')).toEqual({
+      result: undefined,
+      error: 'invalid-expression',
+    });
+    expect(calculateExpressionPreview('3 +')).toEqual({
+      result: undefined,
+      error: undefined,
+    });
+  });
+
+  it('suppresses the error for division by zero', () => {
+    expect(calculateExpressionResult('1/0')).toEqual({
+      result: undefined,
+      error: 'div-zero',
+    });
+    expect(calculateExpressionPreview('1/0')).toEqual({
+      result: undefined,
+      error: undefined,
+    });
+  });
+
+  it('returns the result for a valid expression', () => {
+    expect(calculateExpressionPreview('3 + 5')).toEqual({
+      result: 8,
+      error: undefined,
+    });
+  });
+});
+
+describe('calculateResult edge cases', () => {
+  it('returns no result when operation is null but inputs are non-empty', () => {
+    expect(calculateResult(['3', '5'], null)).toEqual({
+      result: undefined,
+      error: undefined,
+    });
+  });
+});
+
+describe('binary commit guards', () => {
+  it('is inert when the operation is null', () => {
+    const before = atBinary('sum', ['3', '5'], 1);
+    const cleared = { ...before, operation: null };
+    expect(appReducer(cleared, { type: 'binary-commit' })).toBe(cleared);
+  });
+
+  it('is inert when an error is already present', () => {
+    const withError = {
+      ...atBinary('div', ['1', '0'], 1),
+      error: 'div-zero',
+    };
+    expect(appReducer(withError, { type: 'binary-commit' })).toBe(withError);
+  });
+
+  it('is inert when the result is undefined with valid inputs', () => {
+    const before = atBinary('sum', ['3', '5'], 1);
+    expect(before.result).toBeUndefined();
+    expect(before.error).toBeUndefined();
+    expect(appReducer(before, { type: 'binary-commit' })).toBe(before);
   });
 });
